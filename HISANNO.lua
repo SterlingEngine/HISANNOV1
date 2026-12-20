@@ -76,10 +76,10 @@ local Config = {
         "https://raw.githubusercontent.com/SterlingEngine/HISANNO/main/assets/",
     },
     ImageFiles = {
-        Logo = "logo_v2.png",
-        Banner = "section-banner.png",
-        Avatar = "avatar_v3.png",
-        Mark = "h_mark.png",
+        Logo = "HISANNO_logo.png",
+        Banner = "HISANNO_banner_hero.png",
+        Avatar = "HISANNO_avatar_H.png",
+        Mark = "HISANNO_avatar_H.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -858,10 +858,13 @@ local function httpGet(arg)
     return nil
 end
 local function resolveImage(arg, isAssetId)
-    -- Only the user-provided section banner is fetched by filename. The old
-    -- external artwork bundle had unrelated branding; use known Roblox asset
-    -- IDs for logo/avatar and native fallbacks for icons instead.
-    if Config.ImageSource == "github" and arg and arg == Config.ImageFiles.Banner then
+    -- Fetch only the user's confirmed Drive artwork, now bundled in this repo.
+    -- Never fall through to the unrelated legacy artwork bundle.
+    local isConfirmedBrandAsset = arg == Config.ImageFiles.Logo
+        or arg == Config.ImageFiles.Banner
+        or arg == Config.ImageFiles.Avatar
+        or arg == Config.ImageFiles.Mark
+    if Config.ImageSource == "github" and isConfirmedBrandAsset then
         local result = httpGet(arg)
         if result then
             return result
