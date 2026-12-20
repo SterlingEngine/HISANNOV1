@@ -3674,7 +3674,7 @@ for key, val in ipairs(tbl) do
     local result = resolveImage(Config.NavIcons[val], nil)
     local icon
     local labelX = 14
-    if result then
+    if result and val ~= "Server" and val ~= "Windows" and val ~= "Console" then
         icon = NewImage(result, {
             Size = UDim2.fromOffset(17, 17),
             Position = UDim2.new(0, 14, 0.5, -8),
