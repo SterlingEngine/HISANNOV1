@@ -1098,8 +1098,8 @@ local sniperHud = New("Frame", {
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
     Size = UDim2.fromOffset(320, 72),
-    BackgroundColor3 = Palette.Panel,
-    BackgroundTransparency = 0.06,
+    BackgroundColor3 = Color3.fromRGB(55, 54, 60),
+    BackgroundTransparency = 0.03,
     BorderSizePixel = 0,
     Visible = false,
     ZIndex = 90,
@@ -1108,7 +1108,7 @@ local sniperHud = New("Frame", {
 AddCorner(20, sniperHud)
 AddStroke(Palette.Accent, 1.2, 0.12, sniperHud)
 New("UIGradient", {
-    Color = ColorSequence.new(Palette.Panel, Color3.fromRGB(42, 28, 61)),
+    Color = ColorSequence.new(Color3.fromRGB(47, 46, 52), Color3.fromRGB(86, 84, 91)),
     Rotation = 0,
     Parent = sniperHud,
 })
