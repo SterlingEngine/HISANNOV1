@@ -87,7 +87,7 @@ local Config = {
         globe = "pill_globe.png",
         search = "pill_search.png",
         discord = "pill_discord.png",
-        code = "step_code_icon.png",
+        code = "code_sniper_icon.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
