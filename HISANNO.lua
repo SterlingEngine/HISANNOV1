@@ -2631,24 +2631,31 @@ do
         clearChatConns()
         local tbl = {
         }
-        local ok, err = pcall(function()
+        local ok, playerGui = pcall(function()
             return LocalPlayer:FindFirstChild("PlayerGui")
         end)
-        if ok and err then
-            tbl[#tbl + 1] = err
+        if ok and playerGui then
+            local chatRoot = playerGui:FindFirstChild("Chat") or playerGui:FindFirstChild("BubbleChat")
+            if chatRoot then
+                tbl[#tbl + 1] = chatRoot
+            end
         end
         if CoreGui then
-            tbl[#tbl + 1] = CoreGui
+            local robloxGui = CoreGui:FindFirstChild("RobloxGui")
+            local chatRoot = robloxGui and (robloxGui:FindFirstChild("Chat") or robloxGui:FindFirstChild("BubbleChat"))
+            if chatRoot then
+                tbl[#tbl + 1] = chatRoot
+            end
         end
         pcall(function()
             local result = game:GetService("TextChatService")
-            if result and result.OnIncomingMessage then
-                chatConns[#chatConns + 1] = result.OnIncomingMessage:Connect(function(arg)
+            if result and result.MessageReceived then
+                chatConns[#chatConns + 1] = result.MessageReceived:Connect(function(arg)
                     pcall(function()
                         if not seenCodes.enabled then
-                            return 
+                            return
                         end
-                        local flag = arg and (arg.Text or arg.TextContent)
+                        local flag = arg and arg.Text
                         if typeof(flag) ~= "string" or flag == "" then
                             return 
                         end
@@ -3655,6 +3662,10 @@ local function navCaption(caption, order)
     })
 end
 for key, val in ipairs(tbl) do
+    -- Capture this iteration's page name for the event connections below.
+    -- Without a per-iteration local, every sidebar closure can point at the
+    -- final loop value (Settings), opening the wrong page/blank content.
+    local pageKey = val
     if val == "Home" then
         navCaption("Main", key - 0.8)
     elseif val == "Server" then
@@ -3781,14 +3792,14 @@ for key, val in ipairs(tbl) do
         IconId = nil,
     }
     track(btn.MouseEnter:Connect(function()
-        if pageName ~= val then
+        if pageName ~= pageKey then
             PlayTween(btn, TweenFast, {
                 BackgroundTransparency = 0.25,
             })
         end
     end))
     track(btn.MouseLeave:Connect(function()
-        if pageName ~= val then
+        if pageName ~= pageKey then
             PlayTween(btn, TweenFast, {
                 BackgroundTransparency = 0.5,
             })
@@ -3808,7 +3819,7 @@ for key, val in ipairs(tbl) do
         })
     end))
     track(btn.MouseButton1Click:Connect(function()
-        gotoPage(val)
+        gotoPage(pageKey)
     end))
 end
 local card = NewCard({
