@@ -769,14 +769,26 @@ end
 local netFails = 0
 local imgWait = 2.5
 local function httpGet(arg)
-    if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
+    local assetLoader = nil
+    if typeof(getcustomasset) == "function" then
+        assetLoader = getcustomasset
+    elseif typeof(getsynasset) == "function" then
+        assetLoader = getsynasset
+    end
+    if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or not assetLoader then
         return nil
     end
-    local str = "HISANNO/" .. arg
+    -- Flat cache paths work in executors that have file APIs but do not allow
+    -- creating folders. Keep reading the old folder path for existing caches.
+    local leaf = string.match(tostring(arg), "([^/]+)$") or tostring(arg)
+    local str = "HISANNO_" .. string.gsub(leaf, "[^%w%._%-]", "_")
+    local legacyPath = "HISANNO/" .. arg
     local cached = nil
     pcall(function()
         if isfile(str) then
-            cached = getcustomasset(str)
+            cached = assetLoader(str)
+        elseif isfile(legacyPath) then
+            cached = assetLoader(legacyPath)
         end
     end)
     if typeof(cached) == "string" and cached ~= "" then
@@ -822,9 +834,6 @@ local function httpGet(arg)
     netFails = 0
     local saved = false
     pcall(function()
-        if typeof(makefolder) == "function" and typeof(isfolder) == "function" and not isfolder("HISANNO") then
-            makefolder("HISANNO")
-        end
         writefile(str, body)
         saved = true
     end)
@@ -833,7 +842,7 @@ local function httpGet(arg)
     end
     local asset = nil
     pcall(function()
-        asset = getcustomasset(str)
+        asset = assetLoader(str)
     end)
     if typeof(asset) == "string" and asset ~= "" then
         return asset
