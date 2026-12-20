@@ -2890,10 +2890,9 @@ do
             return LocalPlayer:FindFirstChild("PlayerGui")
         end)
         if ok and playerGui then
-            local chatRoot = playerGui:FindFirstChild("Chat") or playerGui:FindFirstChild("BubbleChat")
-            if chatRoot then
-                tbl[#tbl + 1] = chatRoot
-            end
+            -- Game announcements are often rendered in custom PlayerGui labels,
+            -- not the Roblox chat tree. Scan PlayerGui incrementally for those.
+            tbl[#tbl + 1] = playerGui
         end
         if CoreGui then
             local robloxGui = CoreGui:FindFirstChild("RobloxGui")
