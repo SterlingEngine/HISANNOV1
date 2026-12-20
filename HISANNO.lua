@@ -7244,12 +7244,14 @@ do
         if arg then
             if not wasOn then
                 parts = {
-                parts = {
-                },
-                terrain = nil,
-                quality = nil,
-                shadows = nil,
-            }
+                    parts = setmetatable({}, { __mode = "k" }),
+                    gui = setmetatable({}, { __mode = "k" }),
+                    guiConns = setmetatable({}, { __mode = "k" }),
+                    animators = setmetatable({}, { __mode = "k" }),
+                    terrain = nil,
+                    quality = nil,
+                    shadows = nil,
+                }
             pcall(function()
                 parts.quality = settings().Rendering.QualityLevel
                 parts.meshDetail = settings().Rendering.MeshPartDetailLevel
