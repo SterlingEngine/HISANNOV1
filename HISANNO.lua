@@ -7053,6 +7053,17 @@ do
         end
         return false
     end
+    local function isProtectedGameGui(obj)
+        while obj do
+            local name = string.lower(obj.Name)
+            local compactName = string.gsub(name, "[^%w]", "")
+            if string.find(name, "settings", 1, true) or string.find(compactName, "autoroll", 1, true) then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
     local function hasRollAncestor(obj)
         local node = obj
         while node do
@@ -7064,7 +7075,7 @@ do
         return false
     end
     local function sanitizeUltraGui(obj)
-        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) or isDiceMenuObject(obj) then return end
+        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) or isDiceMenuObject(obj) or isProtectedGameGui(obj) then return end
         if not parts then return end
         if hasRollAncestor(obj) and (obj:IsA("GuiObject") or obj:IsA("ScreenGui")) then
             pcall(function() obj:Destroy() end)
