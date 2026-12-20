@@ -2666,6 +2666,9 @@ do
         local directUseCode = string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]")
         local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
         if not flag and not directUseCode then
+            if seenCodes.logAll then
+                logLine(result, Color3.fromRGB(150, 180, 220))
+            end
             return 
         end
         if string.find(lowerText, "global", 1, true) then
@@ -2806,6 +2809,9 @@ do
                 logMessage(text, "GLOBAL")
             end
             return
+        end
+        if seenCodes.logAll then
+            logMessage(text, "CHAT")
         end
     end
     local function connect(arg)
