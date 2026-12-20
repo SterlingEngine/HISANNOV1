@@ -87,6 +87,7 @@ local Config = {
         globe = "pill_globe.png",
         search = "pill_search.png",
         discord = "pill_discord.png",
+        code = "step_code_icon.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -1091,30 +1092,49 @@ absoluteSize = New("ScreenGui", {
 })
 stage("screen")
 local sniperHudRender
+local positionCodeSniperPill
 local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.fromOffset(185, 48),
+    Size = UDim2.fromOffset(320, 72),
     BackgroundColor3 = Palette.Panel,
-    BackgroundTransparency = 0.08,
+    BackgroundTransparency = 0.06,
     BorderSizePixel = 0,
     Visible = false,
     ZIndex = 90,
     Parent = absoluteSize,
 })
+AddCorner(20, sniperHud)
+AddStroke(Palette.Accent, 1.2, 0.12, sniperHud)
+New("UIGradient", {
+    Color = ColorSequence.new(Palette.Panel, Color3.fromRGB(42, 28, 61)),
+    Rotation = 0,
+    Parent = sniperHud,
+})
 local sniperHudTitle = NewLabel("CODE SNIPER", {
-    Position = UDim2.fromOffset(12, 5),
-    Size = UDim2.new(1, -24, 0, 13),
+    Position = UDim2.fromOffset(36, 7),
+    Size = UDim2.new(1, -48, 0, 13),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
     ZIndex = 91,
     Parent = sniperHud,
 })
+local sniperCodeIcon = resolveImage(Config.PillIcons.code, nil)
+if sniperCodeIcon then
+    NewImage(sniperCodeIcon, {
+        AnchorPoint = Vector2.new(0, 0.5),
+        Position = UDim2.new(0, 12, 0, 13),
+        Size = UDim2.fromOffset(17, 17),
+        ImageColor3 = Palette.Accent2,
+        ZIndex = 92,
+        Parent = sniperHud,
+    })
+end
 local sniperHudSteps = NewLabel("Waiting for code...", {
-    Position = UDim2.fromOffset(12, 20),
-    Size = UDim2.new(1, -24, 0, 20),
+    Position = UDim2.fromOffset(12, 25),
+    Size = UDim2.new(1, -24, 0, 18),
     Font = Fonts.Medium,
     TextSize = FontSizes.Badge,
     TextColor3 = Palette.Muted,
@@ -1123,7 +1143,7 @@ local sniperHudSteps = NewLabel("Waiting for code...", {
     Parent = sniperHud,
 })
 local sniperHudStatus = NewLabel("READY", {
-    Position = UDim2.fromOffset(12, 42),
+    Position = UDim2.fromOffset(12, 46),
     Size = UDim2.new(1, -24, 0, 12),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
@@ -1133,7 +1153,7 @@ local sniperHudStatus = NewLabel("READY", {
 })
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.fromOffset(12, 58),
+    Position = UDim2.fromOffset(12, 63),
     Size = UDim2.new(1, -24, 0, 4),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
@@ -1166,6 +1186,9 @@ sniperHudRender = function(words, limit, status, enabled)
         sniperHudStatus.TextColor3 = string.find(state, "SUCCESS", 1, true) and Palette.Green
             or (string.find(state, "FAILED", 1, true) and Palette.Red or Palette.Accent2)
         sniperHud.Visible = enabled == true
+        if positionCodeSniperPill then
+            pcall(positionCodeSniperPill)
+        end
     end)
 end
 local insert = {
@@ -3680,13 +3703,6 @@ local frame = New("Frame", {
     Visible = false,
     Parent = absoluteSize,
 })
-sniperHud.Parent = frame
-sniperHud.AnchorPoint = Vector2.new(0.5, 1)
-sniperHud.Position = UDim2.new(0.5, 0, 1, -10)
-sniperHud.Size = UDim2.fromOffset(320, 66)
-sniperHud.ZIndex = 80
-AddCorner(20, sniperHud)
-AddStroke(Palette.Accent, 1.2, 0.18, sniperHud)
 AddCorner(22, frame)
 local frameStroke = AddStroke(Palette.Accent, 1, 0.72, frame)
 if frameStroke then
@@ -8160,6 +8176,27 @@ local pillBtn = New("TextButton", {
     Parent = absoluteSize,
 })
 HSN.pillBtn = pillBtn
+positionCodeSniperPill = function()
+    if not HSN.pillBtn then return end
+    local viewport = y()
+    local height = 72
+    local width = math.min(320, math.max(200, viewport.X - 16))
+    local pillSize = HSN.pillBtn.Size
+    local centerX = HSN.pillBtn.Position.X.Offset + pillSize.X.Offset * 0.5
+    local posY = HSN.pillBtn.Position.Y.Offset + pillSize.Y.Offset + 7
+    local maxY = math.max(8, viewport.Y - height - 8)
+    posY = clampMid(posY, 8, maxY)
+    centerX = clampMid(centerX, width * 0.5 + 8, viewport.X - width * 0.5 - 8)
+    sniperHud.Size = UDim2.fromOffset(width, height)
+    sniperHud.AnchorPoint = Vector2.new(0.5, 0)
+    sniperHud.Position = UDim2.fromOffset(centerX, posY)
+end
+track(pillBtn:GetPropertyChangedSignal("Position"):Connect(function()
+    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
+end))
+track(pillBtn:GetPropertyChangedSignal("Size"):Connect(function()
+    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
+end))
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
@@ -8235,8 +8272,13 @@ layoutChildren = function()
     local num, markW = math.floor(200 * clamped), math.floor(48 * clamped)
     pillBtn.Size = UDim2.fromOffset(num, markW)
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
-    pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, result.Y - markW)
+    local maxPillY = result.Y - markW
+    if sniperHud.Visible then
+        maxPillY = math.max(0, maxPillY - 80)
+    end
+    pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, maxPillY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
+    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
     local markSize = math.floor(36 * clamped)
     HSN.markFrame.Size = UDim2.fromOffset(markSize, markSize)
     HSN.markFrame.Position = UDim2.fromOffset(math.floor(6 * clamped), math.floor((markW - markSize) / 2))
@@ -8609,7 +8651,9 @@ makeDraggable(pillBtn, function()
 end, function(arg, deltaY)
     local result = y()
     fromOffset = clampMid(savedX + arg, 0, result.X - pillBtn.Size.X.Offset)
-    pillPosY = clampMid(savedY + deltaY, 0, result.Y - pillBtn.Size.Y.Offset)
+    local maxY = result.Y - pillBtn.Size.Y.Offset
+    if sniperHud.Visible then maxY = math.max(0, maxY - 80) end
+    pillPosY = clampMid(savedY + deltaY, 0, maxY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
 end, function(arg)
     if not arg then
