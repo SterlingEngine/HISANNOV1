@@ -8193,6 +8193,30 @@ gotoPage = function(arg)
             end
         end)
         pcall(normalizeScrolls, visible)
+        -- Newly selected pages may not render their descendants until the
+        -- frame has a finalized size. Refresh after layout, just as reopening
+        -- the menu used to do, and recalculate nested scroll bounds.
+        task.defer(function()
+            task.wait()
+            if pageName ~= arg or not visible.Parent then
+                return
+            end
+            pcall(function()
+                for _, node in ipairs(visible:GetDescendants()) do
+                    if node:IsA("ScrollingFrame") then
+                        node.AutomaticCanvasSize = Enum.AutomaticSize.None
+                        node.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                        node.CanvasPosition = Vector2.new(0, 0)
+                    end
+                end
+                visible.Visible = false
+                task.wait()
+                if pageName == arg and visible.Parent then
+                    visible.Visible = true
+                    pcall(normalizeScrolls, visible)
+                end
+            end)
+        end)
     end)
 end
 HSN.home.Home.Visible = true
