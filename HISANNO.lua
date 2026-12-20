@@ -8197,8 +8197,16 @@ setMode = function(arg)
         pillBtn.Visible = false
         iconBtn.Visible = false
         task.defer(function()
-            if gotoPage and HSN.home[pageName] then
-                gotoPage(pageName)
+            local page = HSN.home[pageName]
+            if page then
+                page.Visible = true
+                pcall(function()
+                    for _, node in ipairs(page:GetDescendants()) do
+                        if node:IsA("ScrollingFrame") then
+                            node.CanvasPosition = Vector2.new(0, 0)
+                        end
+                    end
+                end)
             end
         end)
     elseif arg == "pill" then
@@ -8239,7 +8247,9 @@ gotoPage = function(arg)
         pcall(HSN.applySearch, HSN.searchQuery or "")
     end
     if visible then
-        visible.Visible = false
+        -- Show immediately so the main menu never collapses to an empty shell
+        -- while the deferred size/scroll recalculation runs.
+        visible.Visible = true
         visible.Position = UDim2.fromOffset(0, 0)
         visible.Size = UDim2.fromScale(1, 1)
     end
@@ -8278,7 +8288,6 @@ gotoPage = function(arg)
             end
         end)
         pcall(normalizeScrolls, visible)
-        task.wait(0.05)
         if pageName == arg and visible.Parent then
             visible.Visible = true
             pcall(normalizeScrolls, visible)
