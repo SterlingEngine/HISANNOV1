@@ -6114,69 +6114,70 @@ end
     end
     local function r10Sweep()
         local pg = r10PlayerGui()
-        if not pg then
-            return
-        end
+        local roots = {}
+        if pg then roots[#roots + 1] = pg end
+        pcall(function() roots[#roots + 1] = CoreGui end)
+        pcall(function() roots[#roots + 1] = game:GetService("ReplicatedFirst") end)
+        if #roots == 0 then return end
         local vx, vy = 1280, 720
         pcall(function()
             local cam = Workspace.CurrentCamera
             if cam and cam.ViewportSize.X > 0 then
-                vx = cam.ViewportSize.X
-                vy = cam.ViewportSize.Y
+                vx, vy = cam.ViewportSize.X, cam.ViewportSize.Y
             end
         end)
         local now = os.clock()
-        for _, gui in ipairs(pg:GetChildren()) do
-            if gui:IsA("ScreenGui") and not r10Safe(gui) then
-                local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
-                local objects = {
-                }
-                pcall(function()
-                    local all = gui:GetDescendants()
-                    for index = 1, math.min(#all, 500) do
-                        objects[index] = all[index]
-                    end
-                end)
-                for _, obj in ipairs(objects) do
-                    if obj:IsA("TextButton") then
-                        local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
-                        local hit = false
-                        for _, word in ipairs(r10SkipWords) do
-                            if string.find(label, word, 1, true) then
-                                hit = true
-                                break
+        for _, root in ipairs(roots) do
+            local screens = {}
+            pcall(function()
+                for _, child in ipairs(root:GetChildren()) do
+                    if child:IsA("ScreenGui") then screens[#screens + 1] = child end
+                end
+            end)
+            for _, gui in ipairs(screens) do
+                if not r10Safe(gui) then
+                    local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
+                    local objects = {}
+                    pcall(function()
+                        local all = gui:GetDescendants()
+                        for index = 1, math.min(#all, 1200) do objects[index] = all[index] end
+                    end)
+                    for _, obj in ipairs(objects) do
+                        if obj:IsA("TextButton") then
+                            local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
+                            local hit = false
+                            for _, word in ipairs(r10SkipWords) do
+                                if string.find(label, word, 1, true) then hit = true; break end
                             end
-                        end
-                        if hit and now - (r10Fired[obj] or 0) > 0.5 then
-                            r10Fired[obj] = now
-                            pcall(function()
-                                if typeof(firesignal) == "function" then
-                                    firesignal(obj.MouseButton1Down)
-                                    firesignal(obj.MouseButton1Up)
-                                    firesignal(obj.MouseButton1Click)
-                                elseif typeof(getconnections) == "function" then
-                                    for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
-                                        pcall(function()
-                                            conn.Fire()
-                                        end)
+                            if hit and now - (r10Fired[obj] or 0) > 0.5 then
+                                r10Fired[obj] = now
+                                pcall(function()
+                                    if typeof(firesignal) == "function" then
+                                        firesignal(obj.MouseButton1Down)
+                                        firesignal(obj.MouseButton1Up)
+                                        firesignal(obj.MouseButton1Click)
+                                    elseif typeof(getconnections) == "function" then
+                                        for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
+                                            pcall(function() conn.Fire() end)
+                                        end
                                     end
+                                end)
+                            end
+                        elseif obj:IsA("GuiObject") then
+                            pcall(function()
+                                local size, position = obj.AbsoluteSize, obj.AbsolutePosition
+                                local color, transparency = obj.BackgroundColor3, obj.BackgroundTransparency
+                                local isDark = color.R < 0.18 and color.G < 0.18 and color.B < 0.18 and transparency < 0.45
+                                local isLetterbox = isDark and size.X >= vx * 0.72 and size.Y >= vy * 0.035
+                                    and size.Y <= vy * 0.24 and (position.Y <= vy * 0.28 or position.Y + size.Y >= vy * 0.72)
+                                local isCutOverlay = cutName or r10Has(obj, r10HideWords)
+                                if (isLetterbox or isCutOverlay) and (size.X >= vx * 0.7 or size.Y >= vy * 0.7) and obj.Visible then
+                                    obj.Visible = false
                                 end
                             end)
                         end
-                    elseif obj:IsA("GuiObject") and (cutName or r10Has(obj, r10HideWords)) then
-                        pcall(function()
-                            local ax = obj.AbsoluteSize.X
-                            local ay = obj.AbsoluteSize.Y
-                            if (ax >= vx * 0.7 or ay >= vy * 0.7) and obj.Visible ~= false then
-                                obj.Visible = false
-                            end
-                        end)
                     end
-                end
-                if cutName then
-                    pcall(function()
-                        gui.Enabled = false
-                    end)
+                    if cutName then pcall(function() gui.Enabled = false end) end
                 end
             end
         end
@@ -6199,8 +6200,15 @@ end
                 hum.WalkSpeed = 16
             end
             local root = char:FindFirstChild("HumanoidRootPart")
-            if root and root.Anchored then
-                root.Anchored = false
+            if root and root.Anchored then root.Anchored = false end
+            if root and cam then
+                pcall(function()
+                    if (cam.CFrame.Position - root.Position).Magnitude > 60 then
+                        cam.CameraType = Enum.CameraType.Custom
+                        cam.CameraSubject = hum
+                        cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 7, 12), root.Position + Vector3.new(0, 3, 0))
+                    end
+                end)
             end
         end
     end
@@ -7027,6 +7035,121 @@ do
         Atmosphere = true, Sky = true, Explosion = true, Clouds = true,
         SurfaceAppearance = true,
     }
+    local function isHISANNOObject(obj)
+        while obj do
+            if obj.Name == "HISANNO_UI" or obj.Name == "HisannoOverhead" then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
+    local function pinGuiProperty(obj, property, value)
+        if not parts or not parts.guiConns or not obj then return end
+        local bucket = parts.guiConns[obj]
+        if not bucket then
+            bucket = {}
+            parts.guiConns[obj] = bucket
+        end
+        if bucket[property] then return end
+        local ok, signal = pcall(function() return obj:GetPropertyChangedSignal(property) end)
+        if ok and signal then
+            bucket[property] = signal:Connect(function()
+                if ultraOn and ultraMode and obj.Parent then
+                    pcall(function()
+                        if obj[property] ~= value then obj[property] = value end
+                    end)
+                end
+            end)
+        end
+    end
+    local function sanitizeUltraGui(obj)
+        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) then return end
+        if not parts then return end
+        if obj:IsA("UIGradient") then
+            local saved = parts.gui[obj] or {}
+            if saved.Enabled == nil then saved.Enabled = obj.Enabled end
+            parts.gui[obj] = saved
+            pcall(function() obj.Enabled = false end)
+            pinGuiProperty(obj, "Enabled", false)
+            return
+        elseif obj:IsA("UIScale") then
+            local saved = parts.gui[obj] or {}
+            if saved.Scale == nil then saved.Scale = obj.Scale end
+            parts.gui[obj] = saved
+            pcall(function() obj.Scale = 1 end)
+            pinGuiProperty(obj, "Scale", 1)
+            return
+        elseif not obj:IsA("GuiObject") then
+            return
+        end
+        local saved = parts.gui[obj] or {}
+        pcall(function()
+            if saved.BackgroundColor3 == nil then saved.BackgroundColor3 = obj.BackgroundColor3 end
+            if saved.BackgroundTransparency == nil then saved.BackgroundTransparency = obj.BackgroundTransparency end
+        end)
+        if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+            pcall(function()
+                if saved.Image == nil then saved.Image = obj.Image end
+                if saved.ImageColor3 == nil then saved.ImageColor3 = obj.ImageColor3 end
+                obj.Image = ""
+                obj.ImageColor3 = Color3.fromRGB(150, 150, 150)
+            end)
+            pinGuiProperty(obj, "Image", "")
+        end
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+            pcall(function()
+                if saved.TextColor3 == nil then saved.TextColor3 = obj.TextColor3 end
+                obj.TextColor3 = Color3.fromRGB(205, 205, 205)
+            end)
+        end
+        pcall(function()
+            obj.BackgroundColor3 = Color3.fromRGB(112, 112, 112)
+        end)
+        parts.gui[obj] = saved
+        pinGuiProperty(obj, "BackgroundColor3", Color3.fromRGB(112, 112, 112))
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+            pinGuiProperty(obj, "TextColor3", Color3.fromRGB(205, 205, 205))
+        end
+    end
+    local function stopAnimator(animator)
+        if not ultraOn or not animator or not animator:IsA("Animator") or not parts then return end
+        parts.animators = parts.animators or setmetatable({}, { __mode = "k" })
+        if parts.animators[animator] then return end
+        pcall(function()
+            for _, animationTrack in ipairs(animator:GetPlayingAnimationTracks()) do
+                pcall(function() animationTrack:Stop(0) end)
+            end
+        end)
+        pcall(function()
+            parts.animators[animator] = animator.AnimationPlayed:Connect(function(animationTrack)
+                if ultraOn then pcall(function() animationTrack:Stop(0) end) end
+            end)
+        end)
+    end
+    local function restoreUltraGui()
+        if not parts then return end
+        for obj, saved in pairs(parts.gui or {}) do
+            if obj and obj.Parent then
+                pcall(function()
+                    if saved.Enabled ~= nil then obj.Enabled = saved.Enabled end
+                    if saved.Scale ~= nil then obj.Scale = saved.Scale end
+                    if saved.BackgroundColor3 then obj.BackgroundColor3 = saved.BackgroundColor3 end
+                    if saved.BackgroundTransparency ~= nil then obj.BackgroundTransparency = saved.BackgroundTransparency end
+                    if saved.Image ~= nil then obj.Image = saved.Image end
+                    if saved.ImageColor3 then obj.ImageColor3 = saved.ImageColor3 end
+                    if saved.TextColor3 then obj.TextColor3 = saved.TextColor3 end
+                end)
+            end
+        end
+        for _, bucket in pairs(parts.guiConns or {}) do
+            for _, connection in pairs(bucket) do pcall(function() connection:Disconnect() end) end
+        end
+        for _, connection in pairs(parts.animators or {}) do pcall(function() connection:Disconnect() end) end
+        parts.gui = setmetatable({}, { __mode = "k" })
+        parts.guiConns = setmetatable({}, { __mode = "k" })
+        parts.animators = setmetatable({}, { __mode = "k" })
+    end
     local function runCleanup(useUltra)
         local num = 0
         local activeMap = useUltra and stripMap or antiLagMap
@@ -7038,6 +7161,10 @@ do
                             val:Destroy()
                         end)
                         num = num + 1
+                    elseif useUltra and (val:IsA("UIGradient") or val:IsA("UIScale") or val:IsA("GuiObject")) then
+                        sanitizeUltraGui(val)
+                    elseif val:IsA("Animator") then
+                        stopAnimator(val)
                     elseif parts and val:IsA("BasePart") then
                         pcall(function()
                             local st = parts.parts[val]
@@ -7045,6 +7172,8 @@ do
                                 st = {
                                     cs = val.CastShadow,
                                     material = val.Material,
+                                    color = val.Color,
+                                    reflectance = val.Reflectance,
                                 }
                                 if val.ClassName == "MeshPart" then
                                     st.tid = val.TextureID
@@ -7055,6 +7184,7 @@ do
                             pcall(function()
                                 val.Material = Enum.Material.SmoothPlastic
                                 val.Reflectance = 0
+                                if useUltra then val.Color = Color3.fromRGB(128, 128, 128) end
                             end)
                             pcall(function()
                                 if val.ClassName == "MeshPart" then
@@ -7062,6 +7192,14 @@ do
                                 end
                             end)
                         end)
+                    end
+                end
+            end
+            if useUltra then
+                local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+                if playerGui then
+                    for _, guiObject in ipairs(playerGui:GetDescendants()) do
+                        sanitizeUltraGui(guiObject)
                     end
                 end
             end
@@ -7130,8 +7268,11 @@ do
                 }
             end)
             end
+            if wasOn and ultraMode and not useUltra then
+                restoreUltraGui()
+            end
             ultraMode = useUltra
-            -- Anti-Lag gets the full effects cleanup; ULTRA additionally strips avatar cosmetics and all visual GUI/mesh layers.
+            -- Anti-Lag removes effects; ULTRA also freezes model/UI animation and strips textures into grayscale.
             local result = runCleanup(ultraMode)
             if not ultraConn then
                 ultraConn = track(Workspace.DescendantAdded:Connect(function(arg)
@@ -7140,7 +7281,11 @@ do
                             if arg.Name == "HisannoOverhead" then
                                 return 
                             end
-                            if (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
+                            if arg:IsA("Animator") then
+                                stopAnimator(arg)
+                            elseif ultraMode and (arg:IsA("UIGradient") or arg:IsA("UIScale") or arg:IsA("GuiObject")) then
+                                sanitizeUltraGui(arg)
+                            elseif (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
                                 arg:Destroy()
                             elseif parts and arg:IsA("BasePart") then
                                 pcall(function()
@@ -7149,6 +7294,8 @@ do
                                         st = {
                                             cs = arg.CastShadow,
                                             material = arg.Material,
+                                            color = arg.Color,
+                                            reflectance = arg.Reflectance,
                                         }
                                         if arg.ClassName == "MeshPart" then
                                             st.tid = arg.TextureID
@@ -7159,6 +7306,7 @@ do
                                     pcall(function()
                                         arg.Material = Enum.Material.SmoothPlastic
                                         arg.Reflectance = 0
+                                        if ultraMode then arg.Color = Color3.fromRGB(128, 128, 128) end
                                     end)
                                     pcall(function()
                                         if arg.ClassName == "MeshPart" then
@@ -7179,6 +7327,12 @@ do
                         end)
                     end)
                 end))
+                local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+                if playerGui then
+                    parts.guiWatcher = track(playerGui.DescendantAdded:Connect(function(obj)
+                        task.defer(function() sanitizeUltraGui(obj) end)
+                    end))
+                end
             end
             pcall(function()
                 local ulLight = game:GetService("Lighting")
@@ -7216,6 +7370,7 @@ do
             end
             ultraMode = false
             if parts then
+                restoreUltraGui()
                 pcall(function()
                     if parts.shadows ~= nil then
                         game:GetService("Lighting").GlobalShadows = parts.shadows
@@ -7243,6 +7398,8 @@ do
                                 if cs.material ~= nil then
                                     val.Material = cs.material
                                 end
+                                if cs.color ~= nil then val.Color = cs.color end
+                                if cs.reflectance ~= nil then val.Reflectance = cs.reflectance end
                                 if cs.tid ~= nil and val.ClassName == "MeshPart" then
                                     val.TextureID = cs.tid
                                 end
@@ -7669,12 +7826,12 @@ do
             Parent = scroll,
         })
         local perfCard, perfHeader = addSection(scroll, "Performance", "Anti-lag, textures, shadows and FPS - everything in one place", 1, 232)
-        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Uses the full ULTRA visual cleanup and live watcher", 74)
+        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Removes effects and textures; keeps cleaning new objects live", 74)
         NewToggle(lagRow, GetBool("anti_lag", false), function(arg)
             setAntiLag(arg)
             SetBool("anti_lag", arg)
         end)
-        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Maximum safe cleanup: effects, textures, clothing and visual GUIs", 74)
+        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Grays parts, blanks game GUI images and stops model animations", 74)
         NewToggle(ultraRow, GetBool("ultra", false), function(arg)
             getService(arg or GetBool("anti_lag", false), arg)
             SetBool("ultra", arg)
