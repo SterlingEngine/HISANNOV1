@@ -4978,7 +4978,7 @@ end
 HSN.r10TagReg = {
 }
 local r10TagConn = nil
-local function addSection(arg, text, subtitle, order, new)
+local function addSection(arg, text, subtitle, order, new, iconFile)
     local card = New("Frame", {
         Name = text,
         Size = UDim2.new(1, -8, 0, new),
@@ -4997,9 +4997,25 @@ local function addSection(arg, text, subtitle, order, new)
         Size = UDim2.new(1, 0, 0, 42),
         Parent = card,
     })
+    local titleX = 14
+    local titleWidth = -34
+    if iconFile then
+        local icon = resolveImage(iconFile, nil)
+        if icon then
+            NewImage(icon, {
+                Name = "SectionIcon",
+                Position = UDim2.fromOffset(13, 8),
+                Size = UDim2.fromOffset(18, 18),
+                ImageColor3 = Palette.Accent2,
+                Parent = frame,
+            })
+            titleX = 38
+            titleWidth = -58
+        end
+    end
     NewLabel(text, {
-        Position = UDim2.fromOffset(14, 7),
-        Size = UDim2.new(1, -34, 0, 20),
+        Position = UDim2.fromOffset(titleX, 7),
+        Size = UDim2.new(1, titleWidth, 0, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -5008,8 +5024,8 @@ local function addSection(arg, text, subtitle, order, new)
     card.ClipsDescendants = true
     local fullHeight = new
     NewLabel(subtitle or "", {
-        Position = UDim2.fromOffset(14, 27),
-        Size = UDim2.new(1, -34, 0, 14),
+        Position = UDim2.fromOffset(titleX, 27),
+        Size = UDim2.new(1, titleWidth, 0, 14),
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -5258,8 +5274,9 @@ pages["Admin Abuse"] = function(arg)
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = scroll,
     })
-    -- ===== Auto Sniper Codes =====
-    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 270)
+    -- ===== Code Sniper =====
+    -- The Code Sniper matcher and redemption logic above is backed up in the linked Drive reference.
+    local sniperCard, sniperHeader = addSection(scroll, "Code Sniper", "Auto-detect and redeem game code announcements", 1, 270, Config.PillIcons.code)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
