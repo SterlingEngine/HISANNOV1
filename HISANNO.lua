@@ -80,6 +80,13 @@ local Config = {
         Banner = "HISANNO_banner_hero.png",
         Avatar = "HISANNO_avatar_H.png",
         Mark = "HISANNO_avatar_H.png",
+        MenuBackground = "sidebar_chibi_hd.png",
+    },
+    PillIcons = {
+        clock = "pill_clock.png",
+        globe = "pill_globe.png",
+        search = "pill_search.png",
+        discord = "pill_discord.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
@@ -646,6 +653,21 @@ local function AddShine(arg)
         end)
     end
 end
+local function AddTextShine(label)
+    local gradient = New("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Palette.Accent),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Palette.Accent),
+        }),
+        Offset = Vector2.new(-1, 0),
+        Parent = label,
+    })
+    local tween = PlayTween(gradient, HSN.tweenInfo, { Offset = Vector2.new(1, 0) })
+    tweens[#tweens + 1] = { tween }
+    if not GetBool("shine", true) then pcall(function() tween:Pause() end) end
+end
 local trackOn = {
     TrackOn = Color3.fromRGB(138, 92, 246),
     TrackOff = Color3.fromRGB(40, 40, 46),
@@ -870,10 +892,14 @@ local function resolveImage(arg, isAssetId)
         or arg == Config.ImageFiles.Banner
         or arg == Config.ImageFiles.Avatar
         or arg == Config.ImageFiles.Mark
+        or arg == Config.ImageFiles.MenuBackground
     for _, iconFile in pairs(Config.NavIcons or {}) do
         if arg == iconFile then isConfirmedBrandAsset = true end
     end
     for _, iconFile in ipairs(Config.FeatureIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
+    for _, iconFile in pairs(Config.PillIcons or {}) do
         if arg == iconFile then isConfirmedBrandAsset = true end
     end
     if Config.ImageSource == "github" and isConfirmedBrandAsset then
@@ -889,10 +915,11 @@ local function resolveImage(arg, isAssetId)
 end
 tween = resolveImage
 do
-    local pl, pn = {
-    }, 0
+    local pl, pn = {}, 0
+    local addedAssets = {}
     local function add(val)
-        if typeof(val) == "string" and val ~= "" then
+        if typeof(val) == "string" and val ~= "" and not addedAssets[val] then
+            addedAssets[val] = true
             pl[#pl + 1] = val
         end
     end
@@ -900,9 +927,11 @@ do
         "Logo",
         "Avatar",
         "Mark",
+        "MenuBackground",
     }) do
         add(Config.ImageFiles[k])
     end
+    for _, iconFile in pairs(Config.PillIcons or {}) do add(iconFile) end
     -- Prefetch the confirmed brand assets and generated section/feature icons.
     add(Config.ImageFiles.Banner)
     for _, iconFile in pairs(Config.NavIcons or {}) do add(iconFile) end
@@ -1067,15 +1096,16 @@ local sniperHud = New("Frame", {
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
     Size = UDim2.fromOffset(185, 48),
-    BackgroundTransparency = 1,
+    BackgroundColor3 = Palette.Panel,
+    BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
     Visible = false,
     ZIndex = 90,
     Parent = absoluteSize,
 })
 local sniperHudTitle = NewLabel("CODE SNIPER", {
-    Position = UDim2.fromOffset(8, 4),
-    Size = UDim2.new(1, -16, 0, 14),
+    Position = UDim2.fromOffset(12, 5),
+    Size = UDim2.new(1, -24, 0, 13),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
@@ -1083,8 +1113,8 @@ local sniperHudTitle = NewLabel("CODE SNIPER", {
     Parent = sniperHud,
 })
 local sniperHudSteps = NewLabel("Waiting for code...", {
-    Position = UDim2.fromOffset(8, 19),
-    Size = UDim2.new(1, -16, 0, 24),
+    Position = UDim2.fromOffset(12, 20),
+    Size = UDim2.new(1, -24, 0, 20),
     Font = Fonts.Medium,
     TextSize = FontSizes.Badge,
     TextColor3 = Palette.Muted,
@@ -1093,8 +1123,8 @@ local sniperHudSteps = NewLabel("Waiting for code...", {
     Parent = sniperHud,
 })
 local sniperHudStatus = NewLabel("READY", {
-    Position = UDim2.fromOffset(8, 44),
-    Size = UDim2.new(1, -16, 0, 14),
+    Position = UDim2.fromOffset(12, 42),
+    Size = UDim2.new(1, -24, 0, 12),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -1103,8 +1133,8 @@ local sniperHudStatus = NewLabel("READY", {
 })
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.fromOffset(8, 63),
-    Size = UDim2.new(1, -16, 0, 5),
+    Position = UDim2.fromOffset(12, 58),
+    Size = UDim2.new(1, -24, 0, 4),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     ZIndex = 91,
@@ -1135,40 +1165,7 @@ sniperHudRender = function(words, limit, status, enabled)
         sniperHudStatus.Text = state
         sniperHudStatus.TextColor3 = string.find(state, "SUCCESS", 1, true) and Palette.Green
             or (string.find(state, "FAILED", 1, true) and Palette.Red or Palette.Accent2)
-        local active = enabled == true
-        sniperHud.Visible = active
-        if HSN.pillBtn then
-            local pill = HSN.pillBtn
-            if HSN.sniperDivider then
-                HSN.sniperDivider.Visible = active
-            end
-            if active then
-                pill.Size = UDim2.fromOffset(360, 82)
-                sniperHud.Position = UDim2.fromOffset(164, 4)
-                sniperHud.Size = UDim2.fromOffset(190, 74)
-                sniperHudTitle.Position = UDim2.fromOffset(0, 0)
-                sniperHudTitle.Size = UDim2.new(1, 0, 0, 15)
-                sniperHudSteps.Position = UDim2.fromOffset(0, 17)
-                sniperHudSteps.Size = UDim2.new(1, 0, 0, 34)
-                sniperHudStatus.Position = UDim2.fromOffset(0, 51)
-                sniperHudStatus.Size = UDim2.new(1, 0, 0, 13)
-                sniperHudTrack.Position = UDim2.fromOffset(0, 66)
-                sniperHudTrack.Size = UDim2.new(1, 0, 0, 5)
-                HSN.textSize.Position = UDim2.fromOffset(52, 17)
-                HSN.textSize.Size = UDim2.new(0, 104, 0, 18)
-                HSN.discordLabel.Position = UDim2.fromOffset(52, 38)
-                HSN.discordLabel.Size = UDim2.new(0, 104, 0, 14)
-            else
-                pill.Size = UDim2.fromOffset(math.floor(200 * clamp(uiScale, 0.8, 1.45)), math.floor(48 * clamp(uiScale, 0.8, 1.45)))
-                HSN.textSize.Position = UDim2.fromOffset(52, 7)
-                HSN.textSize.Size = UDim2.new(1, -60, 0, 18)
-                HSN.discordLabel.Position = UDim2.fromOffset(52, 25)
-                HSN.discordLabel.Size = UDim2.new(1, -60, 0, 14)
-            end
-            if layoutChildren then
-                pcall(layoutChildren)
-            end
-        end
+        sniperHud.Visible = enabled == true
     end)
 end
 local insert = {
@@ -3683,6 +3680,13 @@ local frame = New("Frame", {
     Visible = false,
     Parent = absoluteSize,
 })
+sniperHud.Parent = frame
+sniperHud.AnchorPoint = Vector2.new(0.5, 1)
+sniperHud.Position = UDim2.new(0.5, 0, 1, -10)
+sniperHud.Size = UDim2.fromOffset(320, 66)
+sniperHud.ZIndex = 80
+AddCorner(20, sniperHud)
+AddStroke(Palette.Accent, 1.2, 0.18, sniperHud)
 AddCorner(22, frame)
 local frameStroke = AddStroke(Palette.Accent, 1, 0.72, frame)
 if frameStroke then
@@ -3708,13 +3712,13 @@ New("UIGradient", {
     Parent = frame,
 })
 
-local menuBgImage = nil -- Avoid substituting unrelated artwork; retain the native theme background.
+local menuBgImage = resolveImage(Config.ImageFiles.MenuBackground, nil)
 if menuBgImage then
     NewImage(menuBgImage, {
         Name = "MenuBackground",
         Size = UDim2.fromScale(1, 1),
         ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.55,
+        ImageTransparency = 0.38,
         ZIndex = 0,
         Parent = frame,
     })
@@ -4037,7 +4041,8 @@ local tag = NewLabel(Config.Discord, {
     BorderSizePixel = 0,
     Parent = card,
 })
-local footDiscIcon = resolveImage("icon_discord.png", nil)
+AddTextShine(tag)
+local footDiscIcon = resolveImage(Config.PillIcons.discord, nil)
 if footDiscIcon then
     NewImage(footDiscIcon, {
         BackgroundTransparency = 1,
@@ -4211,7 +4216,7 @@ HSN.searchBox = New("TextBox", {
 })
 AddCorner(9, HSN.searchBox)
 AddStroke(Palette.Edge, 1, 0.55, HSN.searchBox)
-local searchIcon = resolveImage("icon_search.png", nil)
+local searchIcon = resolveImage(Config.PillIcons.search, nil)
 if searchIcon then
     NewImage(searchIcon, {
         BackgroundTransparency = 1,
@@ -4251,9 +4256,9 @@ track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
         pcall(HSN.applySearch, HSN.searchQuery)
     end
 end))
-local clockPill = addPill("0:00", 84, false, 1, "icon_clock.png")
+local clockPill = addPill("0:00", 84, false, 1, Config.PillIcons.clock)
 local onlinePill, onlineBox, onlineStroke = addPill("0 on", 74, false, 2)
-local langLbl, langBox, langStroke, langIcon = addPill("EN", 66, true, 3, "icon_globe.png")
+local langLbl, langBox, langStroke, langIcon = addPill("EN", 66, true, 3, Config.PillIcons.globe)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -4836,7 +4841,7 @@ local heroDiscBtn = New("TextButton", {
 })
 AddCorner(11, heroDiscBtn)
 AddStroke(Palette.Accent, 1, 0.55, heroDiscBtn)
-local heroDiscIcon = resolveImage("icon_discord.png", nil)
+local heroDiscIcon = resolveImage(Config.PillIcons.discord, nil)
 if heroDiscIcon then
     NewImage(heroDiscIcon, {
         BackgroundTransparency = 1,
@@ -8155,17 +8160,6 @@ local pillBtn = New("TextButton", {
     Parent = absoluteSize,
 })
 HSN.pillBtn = pillBtn
-sniperHud.Parent = pillBtn
-sniperHud.ZIndex = 5
-local sniperDivider = New("Frame", {
-    Name = "CodeSniperDivider",
-    BackgroundColor3 = Palette.Edge,
-    BorderSizePixel = 0,
-    Visible = false,
-    Parent = pillBtn,
-})
-HSN.sniperDivider = sniperDivider
-AddCorner(1, sniperDivider)
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
@@ -8205,6 +8199,7 @@ HSN.discordLabel = NewLabel(Config.Discord, {
     TextColor3 = Palette.Accent2,
     Parent = pillBtn,
 })
+AddTextShine(HSN.discordLabel)
 local iconBtn = New("TextButton", {
     Name = "CollapsedIcon",
     Text = "",
@@ -8237,9 +8232,7 @@ end
 layoutChildren = function()
     local result = y()
     local clamped = clamp(uiScale, 0.8, 1.45)
-    local expanded = sniperHud.Visible
-    local num = math.floor((expanded and 360 or 200) * clamped)
-    local markW = math.floor((expanded and 82 or 48) * clamped)
+    local num, markW = math.floor(200 * clamped), math.floor(48 * clamped)
     pillBtn.Size = UDim2.fromOffset(num, markW)
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
     pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, result.Y - markW)
@@ -8253,24 +8246,6 @@ layoutChildren = function()
     HSN.discordLabel.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(25 * clamped))
     HSN.discordLabel.Size = UDim2.new(1, -math.floor(60 * clamped), 0, math.floor(14 * clamped))
     HSN.discordLabel.TextSize = math.max(FontSizes.Badge, math.floor(FontSizes.Caption * clamped))
-    if expanded then
-        HSN.textSize.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(17 * clamped))
-        HSN.textSize.Size = UDim2.new(0, math.floor(104 * clamped), 0, math.floor(18 * clamped))
-        HSN.discordLabel.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(38 * clamped))
-        HSN.discordLabel.Size = UDim2.new(0, math.floor(104 * clamped), 0, math.floor(14 * clamped))
-        HSN.sniperDivider.Position = UDim2.fromOffset(math.floor(154 * clamped), math.floor(10 * clamped))
-        HSN.sniperDivider.Size = UDim2.fromOffset(math.max(1, math.floor(clamped)), math.floor(62 * clamped))
-        sniperHud.Position = UDim2.fromOffset(math.floor(164 * clamped), math.floor(4 * clamped))
-        sniperHud.Size = UDim2.fromOffset(math.floor(190 * clamped), math.floor(74 * clamped))
-        sniperHudTitle.Position = UDim2.fromOffset(0, 0)
-        sniperHudTitle.Size = UDim2.new(1, 0, 0, math.floor(15 * clamped))
-        sniperHudSteps.Position = UDim2.fromOffset(0, math.floor(17 * clamped))
-        sniperHudSteps.Size = UDim2.new(1, 0, 0, math.floor(34 * clamped))
-        sniperHudStatus.Position = UDim2.fromOffset(0, math.floor(51 * clamped))
-        sniperHudStatus.Size = UDim2.new(1, 0, 0, math.floor(13 * clamped))
-        sniperHudTrack.Position = UDim2.fromOffset(0, math.floor(66 * clamped))
-        sniperHudTrack.Size = UDim2.new(1, 0, 0, math.floor(5 * clamped))
-    end
     size = math.floor(54 * clamped)
     iconBtn.Size = UDim2.fromOffset(size, size)
     iconPosX = clampMid(iconX * (result.X - size), 8, result.X - size - 8)
