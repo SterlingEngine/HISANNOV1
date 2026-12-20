@@ -3644,9 +3644,13 @@ local function setNavActive(arg, on)
         })
     end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
-    PlayTween(val.Icon, TweenFast, {
-        ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226),
-    })
+    if val.Icon and (val.Icon:IsA("ImageLabel") or val.Icon:IsA("ImageButton")) then
+        PlayTween(val.Icon, TweenFast, {
+            ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226),
+        })
+    elseif val.Icon and val.Icon:IsA("TextLabel") then
+        val.Icon.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226)
+    end
 end
 local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
