@@ -1057,9 +1057,9 @@ stage("screen")
 local sniperHudRender
 local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
-    AnchorPoint = Vector2.new(0.5, 1),
-    Position = UDim2.new(0.5, 0, 1, -24),
-    Size = UDim2.fromOffset(370, 124),
+    AnchorPoint = Vector2.new(0.5, 0),
+    Position = UDim2.new(0.5, 0, 0, 108),
+    Size = UDim2.fromOffset(320, 92),
     BackgroundColor3 = Palette.Panel,
     BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
@@ -1070,8 +1070,8 @@ local sniperHud = New("Frame", {
 AddCorner(14, sniperHud)
 AddStroke(Palette.Accent, 1.4, 0.15, sniperHud)
 local sniperHudTitle = NewLabel("HISANNO  /  CODE SNIPER", {
-    Position = UDim2.fromOffset(14, 8),
-    Size = UDim2.new(1, -28, 0, 20),
+    Position = UDim2.fromOffset(10, 5),
+    Size = UDim2.new(1, -20, 0, 17),
     Font = Fonts.Bold,
     TextSize = FontSizes.Body,
     TextColor3 = Palette.Text,
@@ -1079,8 +1079,8 @@ local sniperHudTitle = NewLabel("HISANNO  /  CODE SNIPER", {
     Parent = sniperHud,
 })
 local sniperHudSteps = NewLabel("Waiting for code...", {
-    Position = UDim2.fromOffset(14, 32),
-    Size = UDim2.new(1, -28, 0, 42),
+    Position = UDim2.fromOffset(10, 23),
+    Size = UDim2.new(1, -20, 0, 30),
     Font = Fonts.Medium,
     TextSize = FontSizes.Small,
     TextColor3 = Palette.Muted,
@@ -1089,8 +1089,8 @@ local sniperHudSteps = NewLabel("Waiting for code...", {
     Parent = sniperHud,
 })
 local sniperHudStatus = NewLabel("READY", {
-    Position = UDim2.fromOffset(14, 78),
-    Size = UDim2.new(1, -28, 0, 18),
+    Position = UDim2.fromOffset(10, 56),
+    Size = UDim2.new(1, -20, 0, 15),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -1099,8 +1099,8 @@ local sniperHudStatus = NewLabel("READY", {
 })
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.fromOffset(14, 102),
-    Size = UDim2.new(1, -28, 0, 8),
+    Position = UDim2.fromOffset(10, 76),
+    Size = UDim2.new(1, -20, 0, 6),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     ZIndex = 91,
