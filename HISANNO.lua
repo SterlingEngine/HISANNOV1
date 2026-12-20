@@ -3684,9 +3684,16 @@ for key, val in ipairs(tbl) do
         })
         labelX = 40
     else
-        icon = NewLabel("", {
-            Size = UDim2.fromOffset(0, 0),
-            Visible = false,
+        -- Always show a recognizable icon when image fetching/caching is
+        -- unavailable (common on executors without writefile/getcustomasset).
+        local fallbackGlyph = val == "Windows" and "⊞" or (val == "Console" and ">_" or "•")
+        icon = NewLabel(fallbackGlyph, {
+            Size = UDim2.fromOffset(18, 20),
+            Position = UDim2.new(0, 13, 0.5, -10),
+            Font = Fonts.Bold,
+            TextSize = val == "Console" and 13 or 19,
+            TextColor3 = Color3.fromRGB(214, 216, 226),
+            TextXAlignment = Enum.TextXAlignment.Center,
             Parent = btn,
         })
     end
