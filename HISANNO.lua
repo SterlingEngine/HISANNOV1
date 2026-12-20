@@ -1058,8 +1058,8 @@ local sniperHudRender
 local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
     AnchorPoint = Vector2.new(0.5, 0),
-    Position = UDim2.new(0.5, 0, 0, 108),
-    Size = UDim2.fromOffset(320, 92),
+    Position = UDim2.new(0.5, 0, 0, 8),
+    Size = UDim2.fromOffset(280, 76),
     BackgroundColor3 = Palette.Panel,
     BackgroundTransparency = 0.08,
     BorderSizePixel = 0,
@@ -1070,27 +1070,27 @@ local sniperHud = New("Frame", {
 AddCorner(14, sniperHud)
 AddStroke(Palette.Accent, 1.4, 0.15, sniperHud)
 local sniperHudTitle = NewLabel("HISANNO  /  CODE SNIPER", {
-    Position = UDim2.fromOffset(10, 5),
-    Size = UDim2.new(1, -20, 0, 17),
+    Position = UDim2.fromOffset(8, 4),
+    Size = UDim2.new(1, -16, 0, 14),
     Font = Fonts.Bold,
-    TextSize = FontSizes.Body,
+    TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
     ZIndex = 91,
     Parent = sniperHud,
 })
 local sniperHudSteps = NewLabel("Waiting for code...", {
-    Position = UDim2.fromOffset(10, 23),
-    Size = UDim2.new(1, -20, 0, 30),
+    Position = UDim2.fromOffset(8, 19),
+    Size = UDim2.new(1, -16, 0, 24),
     Font = Fonts.Medium,
-    TextSize = FontSizes.Small,
+    TextSize = FontSizes.Badge,
     TextColor3 = Palette.Muted,
     TextWrapped = true,
     ZIndex = 91,
     Parent = sniperHud,
 })
 local sniperHudStatus = NewLabel("READY", {
-    Position = UDim2.fromOffset(10, 56),
-    Size = UDim2.new(1, -20, 0, 15),
+    Position = UDim2.fromOffset(8, 44),
+    Size = UDim2.new(1, -16, 0, 14),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -1099,8 +1099,8 @@ local sniperHudStatus = NewLabel("READY", {
 })
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.fromOffset(10, 76),
-    Size = UDim2.new(1, -20, 0, 6),
+    Position = UDim2.fromOffset(8, 63),
+    Size = UDim2.new(1, -16, 0, 5),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     ZIndex = 91,
@@ -8676,6 +8676,28 @@ if typeof(getgenv) == "function" then
     end
 end
 imgWait = 0
+-- Re-apply rounded corners after the host place finishes its own GUI pass.
+-- Some places rewrite GUI appearance shortly after PlayerGui is created.
+local function ensureRoundedButtons()
+    pcall(function()
+        for _, node in ipairs(absoluteSize:GetDescendants()) do
+            if node:IsA("GuiButton") then
+                local corner = node:FindFirstChildOfClass("UICorner")
+                if not corner then
+                    local size = node.AbsoluteSize
+                    local radius = math.max(5, math.floor(math.min(size.X, size.Y) * 0.22))
+                    AddCorner(math.min(radius, 12), node)
+                elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 5 then
+                    local size = node.AbsoluteSize
+                    corner.CornerRadius = UDim.new(0, math.min(12, math.max(5, math.floor(math.min(size.X, size.Y) * 0.22))))
+                end
+            end
+        end
+    end)
+end
+task.defer(ensureRoundedButtons)
+task.delay(0.8, ensureRoundedButtons)
+task.delay(2.5, ensureRoundedButtons)
 stage("ready")
 -- self heal: if the body ever ends up with no room (executor quirks, late camera,
 -- a resize during boot), the panels would collapse into the corner. Re-layout instead.
