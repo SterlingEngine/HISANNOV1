@@ -2666,10 +2666,11 @@ do
         end
         local lowerText = string.lower(tostring(lower))
         local matchEnd = MatchTrigger(lowered)
+        local directTrigger = matchEnd ~= nil
         local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "global", 1, true) or lowerText == "admin" or lowerText == "server"
         local expectedAnswer = seenCodes.awaiting and seenCodes.awaitingAnswer
-        local guiUseCode = lowerText == "gui" and matchEnd ~= nil and (string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]"))
-        if not flag and not expectedAnswer and not guiUseCode then
+        local guiUseCode = lowerText == "gui" and directTrigger and (string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]"))
+        if not flag and not directTrigger and not expectedAnswer and not guiUseCode then
             if seenCodes.logAll then
                 logLine(result, Color3.fromRGB(150, 180, 220))
             end
