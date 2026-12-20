@@ -778,17 +778,13 @@ local function httpGet(arg)
     if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or not assetLoader then
         return nil
     end
-    -- Flat cache paths work in executors that have file APIs but do not allow
-    -- creating folders. Keep reading the old folder path for existing caches.
-    local leaf = string.match(tostring(arg), "([^/]+)$") or tostring(arg)
-    local str = "HISANNO_" .. string.gsub(leaf, "[^%w%._%-]", "_")
-    local legacyPath = "HISANNO/" .. arg
+    -- Keep the original HISANNO/ asset cache layout so images remain grouped
+    -- in the dedicated folder across executor sessions.
+    local str = "HISANNO/" .. arg
     local cached = nil
     pcall(function()
         if isfile(str) then
             cached = assetLoader(str)
-        elseif isfile(legacyPath) then
-            cached = assetLoader(legacyPath)
         end
     end)
     if typeof(cached) == "string" and cached ~= "" then
@@ -834,6 +830,17 @@ local function httpGet(arg)
     netFails = 0
     local saved = false
     pcall(function()
+        if typeof(makefolder) == "function" then
+            local folderExists = false
+            if typeof(isfolder) == "function" then
+                pcall(function()
+                    folderExists = isfolder("HISANNO")
+                end)
+            end
+            if not folderExists then
+                pcall(makefolder, "HISANNO")
+            end
+        end
         writefile(str, body)
         saved = true
     end)
@@ -1047,6 +1054,86 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
+local sniperHudRender
+local sniperHud = New("Frame", {
+    Name = "CodeSniperStatus",
+    AnchorPoint = Vector2.new(0.5, 1),
+    Position = UDim2.new(0.5, 0, 1, -24),
+    Size = UDim2.fromOffset(370, 124),
+    BackgroundColor3 = Palette.Panel,
+    BackgroundTransparency = 0.08,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 90,
+    Parent = absoluteSize,
+})
+AddCorner(14, sniperHud)
+AddStroke(Palette.Accent, 1.4, 0.15, sniperHud)
+local sniperHudTitle = NewLabel("HISANNO  /  CODE SNIPER", {
+    Position = UDim2.fromOffset(14, 8),
+    Size = UDim2.new(1, -28, 0, 20),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.Body,
+    TextColor3 = Palette.Text,
+    ZIndex = 91,
+    Parent = sniperHud,
+})
+local sniperHudSteps = NewLabel("Waiting for code...", {
+    Position = UDim2.fromOffset(14, 32),
+    Size = UDim2.new(1, -28, 0, 42),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Small,
+    TextColor3 = Palette.Muted,
+    TextWrapped = true,
+    ZIndex = 91,
+    Parent = sniperHud,
+})
+local sniperHudStatus = NewLabel("READY", {
+    Position = UDim2.fromOffset(14, 78),
+    Size = UDim2.new(1, -28, 0, 18),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.Caption,
+    TextColor3 = Palette.Accent2,
+    ZIndex = 91,
+    Parent = sniperHud,
+})
+local sniperHudTrack = New("Frame", {
+    Name = "ProgressTrack",
+    Position = UDim2.fromOffset(14, 102),
+    Size = UDim2.new(1, -28, 0, 8),
+    BackgroundColor3 = Palette.Panel3,
+    BorderSizePixel = 0,
+    ZIndex = 91,
+    Parent = sniperHud,
+})
+AddCorner(8, sniperHudTrack)
+local sniperHudFill = New("Frame", {
+    Name = "ProgressFill",
+    Size = UDim2.fromScale(0, 1),
+    BackgroundColor3 = Palette.Accent,
+    BorderSizePixel = 0,
+    ZIndex = 92,
+    Parent = sniperHudTrack,
+})
+AddCorner(8, sniperHudFill)
+sniperHudRender = function(words, limit, status, enabled)
+    pcall(function()
+        local items = {}
+        local stepLimit = math.clamp(tonumber(limit) or 3, 1, 10)
+        for index = 1, stepLimit do
+            local word = words and words[index]
+            items[#items + 1] = "Step " .. tostring(index) .. " " .. (word and tostring(word) or "—")
+        end
+        sniperHudSteps.Text = table.concat(items, "   →   ")
+        local count = words and #words or 0
+        sniperHudFill.Size = UDim2.new(math.clamp(count / stepLimit, 0, 1), 0, 1, 0)
+        local state = tostring(status or "READY")
+        sniperHudStatus.Text = state
+        sniperHudStatus.TextColor3 = string.find(state, "SUCCESS", 1, true) and Palette.Green
+            or (string.find(state, "FAILED", 1, true) and Palette.Red or Palette.Accent2)
+        sniperHud.Visible = enabled == true
+    end)
+end
 local insert = {
 }
 local function track(arg)
@@ -1413,6 +1500,8 @@ do
         awaiting = false,
         awaitingAnswer = false,
         lastCode = "",
+        sniperStatus = "READY",
+        lastSteps = {},
         pending = {
         },
         seenCodes = {
@@ -2027,6 +2116,22 @@ do
         },
     }
 
+    local function refreshSniperHud(status)
+        if status then
+            seenCodes.sniperStatus = status
+        end
+        local words = #seenCodes.pending > 0 and seenCodes.pending or seenCodes.lastSteps
+        if sniperHudRender then
+            pcall(sniperHudRender, words, seenCodes.wordLimit, seenCodes.sniperStatus, seenCodes.enabled)
+        end
+    end
+    local function setSniperResult(success, detail)
+        seenCodes.sniperStatus = success and "SUCCESS" or "FAILED"
+        if detail and detail ~= "" then
+            seenCodes.sniperStatus = seenCodes.sniperStatus .. " · " .. tostring(detail)
+        end
+        refreshSniperHud()
+    end
     local triggerHomoglyphs = {
         ["0"] = "o",
         ["1"] = "l",
@@ -2303,18 +2408,31 @@ do
         local val = arg
         val = string.upper(val)
         if seenCodes.seenCodes[val] then
-            return 
+            setSniperResult(false, "DUPLICATE")
+            return
         end
         seenCodes.seenCodes[val] = true
         seenCodes.lastCode = val
+        if #seenCodes.pending > 0 then
+            seenCodes.lastSteps = {}
+            for index, word in ipairs(seenCodes.pending) do
+                seenCodes.lastSteps[index] = word
+            end
+        elseif #seenCodes.lastSteps == 0 then
+            for word in string.gmatch(val, "%S+") do
+                seenCodes.lastSteps[#seenCodes.lastSteps + 1] = word
+            end
+        end
+        refreshSniperHud("SUBMITTING")
         logLine("Attempting: \"" .. val .. "\"", Color3.fromRGB(100, 200, 255))
         task.spawn(function()
             pcall(function()
                 local result = LocalPlayer:FindFirstChild("PlayerGui")
                 local flag = result and result:FindFirstChild("Codes")
                 if not flag then
+                    setSniperResult(false, "UI NOT FOUND")
                     logLine("Failed to Redeem Code : " .. val .. " (UI Not Found)", Color3.fromRGB(255, 100, 100))
-                    return 
+                    return
                 end
                 if flag:IsA("ScreenGui") then
                     flag.Enabled = true
@@ -2327,8 +2445,9 @@ do
                 local text = redeemFolder and redeemFolder:FindFirstChild("TextBox")
                 local mouseButton1Click = visible and visible:FindFirstChild("Confirm")
                 if not text or not mouseButton1Click then
+                    setSniperResult(false, "REDEEM UI MISSING")
                     logLine("Failed to Redeem Code : " .. val .. " (UI Missing)", Color3.fromRGB(255, 100, 100))
-                    return 
+                    return
                 end
                 text.Text = val
                 if seenCodes.fast then
@@ -2363,11 +2482,21 @@ do
                 end
             end)
         end)
+        task.delay(8, function()
+            if seenCodes.enabled and seenCodes.lastCode == val and seenCodes.sniperStatus == "SUBMITTING" then
+                setSniperResult(false, "NO REDEEM RESULT")
+            end
+        end)
     end
     local function pushWords(arg, limit)
         for key in string.gmatch(arg, "%S+") do
             if #key >= 1 and string.match(key, "^[%w_%-]+$") then
                 table.insert(seenCodes.pending, key)
+                seenCodes.lastSteps = {}
+                for index, word in ipairs(seenCodes.pending) do
+                    seenCodes.lastSteps[index] = word
+                end
+                refreshSniperHud("STEP " .. tostring(#seenCodes.pending) .. " / " .. tostring(limit))
                 logLine("Step: " .. key .. " (" .. #seenCodes.pending .. "/" .. limit .. ")", Color3.fromRGB(200, 220, 255))
                 findFirstChild(table.concat(seenCodes.pending, " "))
                 if #seenCodes.pending >= limit then
@@ -2400,6 +2529,14 @@ do
             return 
         end
         local lowered = string.lower(result)
+        if seenCodes.sniperStatus == "SUBMITTING" and (
+            string.find(lowered, "success", 1, true)
+            or string.find(lowered, "redeemed", 1, true)
+            or string.find(lowered, "you got", 1, true)
+            or string.find(lowered, "code accepted", 1, true)
+        ) then
+            setSniperResult(true, seenCodes.lastCode)
+        end
         for key, val in ipairs({
             "sold out",
             "invalid",
@@ -2413,6 +2550,9 @@ do
             "sec ",
         }) do
             if string.find(lowered, val, 1, true) then
+                if seenCodes.sniperStatus == "SUBMITTING" and (val == "invalid" or val == "failed" or val == "expired" or val == "already") then
+                    setSniperResult(false, string.upper(val))
+                end
                 if seenCodes.logAll then
                     logLine(result, Color3.fromRGB(150, 180, 220))
                 end
@@ -2702,6 +2842,7 @@ do
     local notifHooked = false
     local netHooked = false
     local function toastSuccess(arg)
+        setSniperResult(true, seenCodes.lastCode ~= "" and seenCodes.lastCode or arg)
         local lastcode = seenCodes.lastCode
         if lastcode ~= "" then
             logLine("SUCCESS: \"" .. lastcode .. "\"", Color3.fromRGB(0, 255, 100))
@@ -2846,10 +2987,12 @@ do
             hookNotifications()
             hookNet()
             reconnectAll()
+            refreshSniperHud("LISTENING")
             logLine("Code Sniper: ON", Color3.fromRGB(100, 255, 150))
         else
             scanGeneration = scanGeneration + 1
             clearChatConns()
+            refreshSniperHud("OFF")
             logLine("Code Sniper: OFF", Color3.fromRGB(255, 200, 100))
         end
     end
@@ -6623,6 +6766,43 @@ pages["Settings"] = function(arg)
         end)
     end)
     safe(function()
+        local testCard = addSection(list, "Code Sniper HUD Test", "Preview the separate Step / progress panel", 5, 86)
+        local testButton = addBtn(testCard, "TEST HUD", -14, 100)
+        local testRun = 0
+        track(testButton.Activated:Connect(function()
+            testRun = testRun + 1
+            local runId = testRun
+            local sample = { "W", "LOVE", "BRO" }
+            task.spawn(function()
+                local current = {}
+                for index, word in ipairs(sample) do
+                    if runId ~= testRun then
+                        return
+                    end
+                    current[index] = word
+                    if sniperHudRender then
+                        sniperHudRender(current, 3, "STEP " .. tostring(index) .. " / 3", true)
+                    end
+                    task.wait(0.55)
+                end
+                if runId ~= testRun then
+                    return
+                end
+                if sniperHudRender then
+                    sniperHudRender(sample, 3, "SUCCESS · WLOVEBRO", true)
+                end
+                task.wait(3)
+                if runId == testRun then
+                    if seenCodes.enabled then
+                        refreshSniperHud("LISTENING")
+                    elseif sniperHudRender then
+                        sniperHudRender({}, 3, "OFF", false)
+                    end
+                end
+            end)
+        end))
+    end)
+    safe(function()
         local card = addSection(list, "About", "Settings are saved to HISANNO/settings.txt", 4, 76)
         NewLabel("Version " .. Config.Version .. " · b" .. tostring(Config.Build), {
             Position = UDim2.fromOffset(14, 42),
@@ -6662,6 +6842,7 @@ pages["Settings"] = function(arg)
 end
 do
     local antiLagConn = nil
+    local antiLagLightingConn = nil
     local quality = nil
     local on = {
         on = false,
@@ -6673,7 +6854,7 @@ do
     }
     local function isLagEffect(arg)
         local ok, err = pcall(function()
-            return arg:IsA("ParticleEmitter") or arg:IsA("Trail") or arg:IsA("Smoke") or arg:IsA("Fire") or arg:IsA("Sparkles") or arg:IsA("Beam") or arg:IsA("Explosion") or arg:IsA("Texture") or arg:IsA("Decal") or arg:IsA("Sound") or arg:IsA("PointLight") or arg:IsA("SpotLight") or arg:IsA("SurfaceLight") or arg:IsA("SpecialMesh") or arg:IsA("ForceField") or arg:IsA("BlurEffect") or arg:IsA("BloomEffect") or arg:IsA("DepthOfFieldEffect") or arg:IsA("ChromaticAbberration")
+            return arg:IsA("ParticleEmitter") or arg:IsA("Trail") or arg:IsA("Smoke") or arg:IsA("Fire") or arg:IsA("Sparkles") or arg:IsA("Beam") or arg:IsA("Explosion") or arg:IsA("Texture") or arg:IsA("Decal") or arg:IsA("Sound") or arg:IsA("PointLight") or arg:IsA("SpotLight") or arg:IsA("SurfaceLight") or arg:IsA("SpecialMesh") or arg:IsA("ForceField") or arg:IsA("PostEffect") or arg:IsA("Atmosphere") or arg:IsA("Sky") or arg:IsA("Clouds") or arg:IsA("ChromaticAberrationEffect")
         end)
         return ok and err
     end
@@ -6692,6 +6873,14 @@ do
                             val.CastShadow = false
                         end
                     end)
+                end
+            end
+            for _, effect in ipairs(game:GetService("Lighting"):GetDescendants()) do
+                if isLagEffect(effect) then
+                    pcall(function()
+                        effect:Destroy()
+                    end)
+                    num = num + 1
                 end
             end
             local result = Workspace:FindFirstChildOfClass("Terrain")
@@ -6723,6 +6912,17 @@ do
                     end)
                 end))
             end
+            if not antiLagLightingConn then
+                antiLagLightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(val)
+                    task.spawn(function()
+                        pcall(function()
+                            if isLagEffect(val) then
+                                val:Destroy()
+                            end
+                        end)
+                    end)
+                end))
+            end
             logLine("Anti-Lag on - cleaned " .. result .. " effects.", Color3.fromRGB(100, 255, 150))
         else
             if antiLagConn then
@@ -6730,6 +6930,12 @@ do
                     antiLagConn:Disconnect()
                 end)
                 antiLagConn = nil
+            end
+            if antiLagLightingConn then
+                pcall(function()
+                    antiLagLightingConn:Disconnect()
+                end)
+                antiLagLightingConn = nil
             end
             logLine("Anti-Lag off.", Color3.fromRGB(200, 220, 255))
         end
@@ -6790,6 +6996,7 @@ do
                             if not st then
                                 st = {
                                     cs = val.CastShadow,
+                                    material = val.Material,
                                 }
                                 if val.ClassName == "MeshPart" then
                                     st.tid = val.TextureID
@@ -6798,6 +7005,7 @@ do
                             end
                             val.CastShadow = false
                             pcall(function()
+                                val.Material = Enum.Material.SmoothPlastic
                                 val.Reflectance = 0
                             end)
                             pcall(function()
@@ -6855,16 +7063,23 @@ do
             }
             pcall(function()
                 parts.quality = settings().Rendering.QualityLevel
+                parts.meshDetail = settings().Rendering.MeshPartDetailLevel
             end)
             pcall(function()
-                parts.shadows = game:GetService("Lighting").GlobalShadows
+                local lighting = game:GetService("Lighting")
+                parts.shadows = lighting.GlobalShadows
+                parts.lighting = {
+                    Brightness = lighting.Brightness,
+                    FogStart = lighting.FogStart,
+                    FogEnd = lighting.FogEnd,
+                    ExposureCompensation = lighting.ExposureCompensation,
+                    ShadowSoftness = lighting.ShadowSoftness,
+                    EnvironmentDiffuseScale = lighting.EnvironmentDiffuseScale,
+                    EnvironmentSpecularScale = lighting.EnvironmentSpecularScale,
+                }
             end)
-            task.spawn(function()
-                while ultraOn do
-                    task.wait(3)
-                    pcall(runCleanup)
-                end
-            end)
+            -- One full sweep on activation, then the DescendantAdded hooks
+            -- maintain the low-cost settings for new objects.
             local result = runCleanup()
             if not ultraConn then
                 ultraConn = track(Workspace.DescendantAdded:Connect(function(arg)
@@ -6881,6 +7096,7 @@ do
                                     if not st then
                                         st = {
                                             cs = arg.CastShadow,
+                                            material = arg.Material,
                                         }
                                         if arg.ClassName == "MeshPart" then
                                             st.tid = arg.TextureID
@@ -6889,6 +7105,7 @@ do
                                     end
                                     arg.CastShadow = false
                                     pcall(function()
+                                        arg.Material = Enum.Material.SmoothPlastic
                                         arg.Reflectance = 0
                                     end)
                                     pcall(function()
@@ -6953,12 +7170,26 @@ do
                     if parts.quality ~= nil then
                         settings().Rendering.QualityLevel = parts.quality
                     end
+                    if parts.meshDetail ~= nil then
+                        settings().Rendering.MeshPartDetailLevel = parts.meshDetail
+                    end
+                    if parts.lighting then
+                        local lighting = game:GetService("Lighting")
+                        for property, value in pairs(parts.lighting) do
+                            pcall(function()
+                                lighting[property] = value
+                            end)
+                        end
+                    end
                 end)
                 pcall(function()
                     for val, cs in pairs(parts.parts) do
                         pcall(function()
                             if val.Parent then
                                 val.CastShadow = cs.cs
+                                if cs.material ~= nil then
+                                    val.Material = cs.material
+                                end
                                 if cs.tid ~= nil and val.ClassName == "MeshPart" then
                                     val.TextureID = cs.tid
                                 end
@@ -6996,8 +7227,8 @@ do
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
             end)
             pcall(function()
-                quality.mesh = settings().Rendering.MeshPartDetail
-                settings().Rendering.MeshPartDetail = Enum.MeshDetailLevel.Low
+                quality.meshDetail = settings().Rendering.MeshPartDetailLevel
+                settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level01
             end)
             pcall(function()
                 quality.shadows = result.GlobalShadows
@@ -7018,7 +7249,7 @@ do
                 result.EnvironmentSpecularScale = 0
             end)
             pcall(function()
-                for key, val in ipairs(result:GetChildren()) do
+                for key, val in ipairs(result:GetDescendants()) do
                     if val:IsA("PostEffect") or val:IsA("Sky") or val:IsA("Atmosphere") or val:IsA("Clouds") then
                         val:Destroy()
                     end
@@ -7031,7 +7262,7 @@ do
             end
             pcall(function()
                 settings().Rendering.QualityLevel = quality.quality or Enum.QualityLevel.Automatic
-                settings().Rendering.MeshPartDetail = quality.mesh or Enum.MeshDetailLevel.Automatic
+                settings().Rendering.MeshPartDetailLevel = quality.meshDetail or Enum.MeshPartDetailLevel.Automatic
             end)
             pcall(function()
                 if quality.shadows ~= nil then
