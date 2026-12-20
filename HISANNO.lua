@@ -6951,106 +6951,28 @@ pages["Settings"] = function(arg)
     end)
 end
 do
-    local antiLagConn = nil
-    local antiLagLightingConn = nil
     local quality = nil
+    local getService
     local on = {
         on = false,
-        keys = {
-        },
+        keys = {},
         look = false,
         savedType = nil,
         conn = nil,
     }
-    local function isLagEffect(arg)
-        local ok, err = pcall(function()
-            return arg:IsA("ParticleEmitter") or arg:IsA("Trail") or arg:IsA("Smoke") or arg:IsA("Fire") or arg:IsA("Sparkles") or arg:IsA("Beam") or arg:IsA("Explosion") or arg:IsA("Texture") or arg:IsA("Decal") or arg:IsA("Sound") or arg:IsA("PointLight") or arg:IsA("SpotLight") or arg:IsA("SurfaceLight") or arg:IsA("SpecialMesh") or arg:IsA("ForceField") or arg:IsA("PostEffect") or arg:IsA("Atmosphere") or arg:IsA("Sky") or arg:IsA("Clouds") or arg:IsA("ChromaticAberrationEffect")
-        end)
-        return ok and err
-    end
-    local function destroy()
-        local num = 0
-        pcall(function()
-            for key, val in ipairs(Workspace:GetDescendants()) do
-                if isLagEffect(val) then
-                    pcall(function()
-                        val:Destroy()
-                    end)
-                    num = num + 1
-                else
-                    pcall(function()
-                        if val:IsA("BasePart") then
-                            val.CastShadow = false
-                        end
-                    end)
-                end
-            end
-            for _, effect in ipairs(game:GetService("Lighting"):GetDescendants()) do
-                if isLagEffect(effect) then
-                    pcall(function()
-                        effect:Destroy()
-                    end)
-                    num = num + 1
-                end
-            end
-            local result = Workspace:FindFirstChildOfClass("Terrain")
-            if result then
-                pcall(function()
-                    result.WaterWaveSize = 0
-                    result.WaterWaveSpeed = 0
-                    result.WaterReflectance = 0
-                    result.WaterTransparency = 1
-                    result.Decoration = false
-                end)
-            end
-        end)
-        return num
-    end
     local function setAntiLag(arg)
+        local shouldRun = arg == true or GetBool("ultra", false)
+        if getService then
+            getService(shouldRun, GetBool("ultra", false))
+        end
         if arg then
-            local result = destroy()
-            if not antiLagConn then
-                antiLagConn = track(Workspace.DescendantAdded:Connect(function(val)
-                    task.spawn(function()
-                        pcall(function()
-                            if isLagEffect(val) then
-                                val:Destroy()
-                            elseif val:IsA("BasePart") then
-                                val.CastShadow = false
-                            end
-                        end)
-                    end)
-                end))
-            end
-            if not antiLagLightingConn then
-                antiLagLightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(val)
-                    task.spawn(function()
-                        pcall(function()
-                            if isLagEffect(val) then
-                                val:Destroy()
-                            end
-                        end)
-                    end)
-                end))
-            end
-            logLine("Anti-Lag on - cleaned " .. result .. " effects.", Color3.fromRGB(100, 255, 150))
+            logLine("Anti-Lag on - full visual cleanup active.", Color3.fromRGB(100, 255, 150))
         else
-            if antiLagConn then
-                pcall(function()
-                    antiLagConn:Disconnect()
-                end)
-                antiLagConn = nil
-            end
-            if antiLagLightingConn then
-                pcall(function()
-                    antiLagLightingConn:Disconnect()
-                end)
-                antiLagLightingConn = nil
-            end
-            logLine("Anti-Lag off.", Color3.fromRGB(200, 220, 255))
+            logLine("Anti-Lag off." .. (shouldRun and " ULTRA MODE is still active." or ""), Color3.fromRGB(200, 220, 255))
         end
     end
     local ultraOn = false
+    local ultraMode = false
     local parts = nil
     local ultraConn = nil
     local lightingConn = nil
@@ -7089,13 +7011,29 @@ do
         SelectionBox = true,
         SelectionSphere = true,
         Clouds = true,
+        SurfaceAppearance = true,
+        Accessory = true,
+        CharacterMesh = true,
+        WrapLayer = true,
+        WrapTarget = true,
     }
-    local function runCleanup()
+    local antiLagMap = {
+        ParticleEmitter = true, Trail = true, Smoke = true, Fire = true,
+        Sparkles = true, Beam = true, Texture = true, Decal = true,
+        PointLight = true, SpotLight = true, SurfaceLight = true,
+        ForceField = true, BlurEffect = true, BloomEffect = true,
+        SunRaysEffect = true, ColorCorrectionEffect = true,
+        DepthOfFieldEffect = true, ChromaticAberrationEffect = true,
+        Atmosphere = true, Sky = true, Explosion = true, Clouds = true,
+        SurfaceAppearance = true,
+    }
+    local function runCleanup(useUltra)
         local num = 0
+        local activeMap = useUltra and stripMap or antiLagMap
         pcall(function()
             for key, val in ipairs(Workspace:GetDescendants()) do
                 if val.Name ~= "HisannoOverhead" then
-                    if stripMap[val.ClassName] then
+                    if activeMap[val.ClassName] then
                         pcall(function()
                             val:Destroy()
                         end)
@@ -7147,7 +7085,7 @@ do
                 end)
             end
             for key, val in ipairs(game:GetService("Lighting"):GetDescendants()) do
-                if stripMap[val.ClassName] then
+                if activeMap[val.ClassName] then
                     pcall(function()
                         val:Destroy()
                     end)
@@ -7157,14 +7095,17 @@ do
         end)
         return num
     end
-    local function getService(arg)
+    getService = function(arg, useUltra)
         arg = (arg == true)
-        if arg == ultraOn then
-            return 
+        useUltra = arg and useUltra == true
+        if arg == ultraOn and (not arg or useUltra == ultraMode) then
+            return
         end
+        local wasOn = ultraOn
         ultraOn = arg
         if arg then
-            parts = {
+            if not wasOn then
+                parts = {
                 parts = {
                 },
                 terrain = nil,
@@ -7188,9 +7129,10 @@ do
                     EnvironmentSpecularScale = lighting.EnvironmentSpecularScale,
                 }
             end)
-            -- One full sweep on activation, then the DescendantAdded hooks
-            -- maintain the low-cost settings for new objects.
-            local result = runCleanup()
+            end
+            ultraMode = useUltra
+            -- Anti-Lag gets the full effects cleanup; ULTRA additionally strips avatar cosmetics and all visual GUI/mesh layers.
+            local result = runCleanup(ultraMode)
             if not ultraConn then
                 ultraConn = track(Workspace.DescendantAdded:Connect(function(arg)
                     task.spawn(function()
@@ -7198,7 +7140,7 @@ do
                             if arg.Name == "HisannoOverhead" then
                                 return 
                             end
-                            if stripMap[arg.ClassName] then
+                            if (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
                                 arg:Destroy()
                             elseif parts and arg:IsA("BasePart") then
                                 pcall(function()
@@ -7231,7 +7173,7 @@ do
                 lightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(arg)
                     task.spawn(function()
                         pcall(function()
-                            if stripMap[arg.ClassName] then
+                            if (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
                                 arg:Destroy()
                             end
                         end)
@@ -7258,7 +7200,7 @@ do
             pcall(function()
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
             end)
-            logLine("ULTRA MODE on - stripped " .. result .. " laggy objects, watching events.", Color3.fromRGB(255, 140, 100))
+            logLine((ultraMode and "ULTRA MODE" or "Anti-Lag") .. " on - stripped " .. result .. " visual objects, watching events.", Color3.fromRGB(255, 140, 100))
         else
             if ultraConn then
                 pcall(function()
@@ -7272,6 +7214,7 @@ do
                 end)
                 lightingConn = nil
             end
+            ultraMode = false
             if parts then
                 pcall(function()
                     if parts.shadows ~= nil then
@@ -7726,14 +7669,14 @@ do
             Parent = scroll,
         })
         local perfCard, perfHeader = addSection(scroll, "Performance", "Anti-lag, textures, shadows and FPS - everything in one place", 1, 232)
-        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Removes particles, decals and shadows that cause lag", 74)
+        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Uses the full ULTRA visual cleanup and live watcher", 74)
         NewToggle(lagRow, GetBool("anti_lag", false), function(arg)
             setAntiLag(arg)
             SetBool("anti_lag", arg)
         end)
-        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Strips ALL effects, textures and part GUIs live", 74)
+        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Maximum safe cleanup: effects, textures, clothing and visual GUIs", 74)
         NewToggle(ultraRow, GetBool("ultra", false), function(arg)
-            getService(arg)
+            getService(arg or GetBool("anti_lag", false), arg)
             SetBool("ultra", arg)
         end)
         local boostRow = addRow(perfCard, 110, "FPS Boost", "Lower graphics quality and fullbright for more FPS", 74)
@@ -7814,7 +7757,7 @@ do
         end)
         pcall(function()
             if GetBool("ultra", false) then
-                getService(true)
+                getService(true, true)
             end
         end)
         pcall(function()
