@@ -69,6 +69,7 @@ local Config = {
     ImageSource = "github",
     UserBannerRawBase = "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/arena/c4a1e2a5-hisannov1/assets/",
     GithubRawBases = {
+        "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/arena/c4a1e2a5-hisannov1/assets/",
         "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
         "https://fastly.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
         "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/assets/",
@@ -884,21 +885,11 @@ do
     }) do
         add(Config.ImageFiles[k])
     end
-    for _, val in ipairs({
-        "banner_admin.jpg",
-        "banner_server.jpg",
-        "banner_ai.jpg",
-        "banner_settings.jpg",
-        "banner_frost.jpg",
-    }) do
-        add(val)
-    end
-    if Config.NavIcons then
-        for _, val in pairs(Config.NavIcons) do
-            add(val)
-        end
-    end
-    add("menu_bg.jpg")
+    -- Prefetch only files actually shipped with this script's assets bundle.
+    -- Missing legacy filenames used to exhaust netFails and prevent later
+    -- valid images from loading.
+    add("icon_discord.png")
+    add("menu_bg.png")
     add(Config.ImageFiles.Banner)
     local nextIndex = 0
     local function worker()
@@ -3875,77 +3866,79 @@ for key, val in ipairs(tbl) do
         Scale = 1,
         Parent = btn,
     })
-    local result = resolveImage(Config.NavIcons[val], nil)
     local icon
-    local labelX = 14
-    if result and val ~= "Server" and val ~= "Windows" and val ~= "Console" then
-        icon = NewImage(result, {
-            Size = UDim2.fromOffset(17, 17),
-            Position = UDim2.new(0, 14, 0.5, -8),
-            ImageColor3 = Color3.fromRGB(214, 216, 226),
-            ImageTransparency = 0,
-            Parent = btn,
+    local labelX = 40
+    -- Native line icons keep the sidebar complete even when executor image
+    -- loading is unavailable in a particular experience.
+    icon = New("Frame", {
+        Name = "FallbackIcon",
+        BackgroundTransparency = 1,
+        Size = UDim2.fromOffset(18, 18),
+        Position = UDim2.new(0, 13, 0.5, -9),
+        Parent = btn,
+    })
+    local ink = Color3.fromRGB(214, 216, 226)
+    local function part(x, y, w, h, color)
+        local p = New("Frame", {
+            BackgroundColor3 = color or ink,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(x, y),
+            Size = UDim2.fromOffset(w, h),
+            Parent = icon,
         })
-        labelX = 40
-    else
-        -- Draw essential nav icons with native GUI objects. This avoids blank
-        -- slots when an executor cannot download/cache PNGs or a CDN is down.
-        icon = New("Frame", {
-            Name = "FallbackIcon",
+        AddCorner(2, p)
+        return p
+    end
+    if val == "Windows" then
+        part(1, 1, 7, 7); part(10, 1, 7, 7)
+        part(1, 10, 7, 7); part(10, 10, 7, 7)
+    elseif val == "Console" then
+        local outline = New("Frame", {
             BackgroundTransparency = 1,
-            Size = UDim2.fromOffset(18, 18),
-            Position = UDim2.new(0, 13, 0.5, -9),
-            Parent = btn,
+            BorderSizePixel = 1,
+            BorderColor3 = ink,
+            Size = UDim2.fromOffset(18, 15),
+            Position = UDim2.fromOffset(0, 1),
+            Parent = icon,
         })
-        local ink = Color3.fromRGB(214, 216, 226)
-        local function part(x, y, w, h, color)
-            local p = New("Frame", {
-                BackgroundColor3 = color or ink,
-                BorderSizePixel = 0,
-                Position = UDim2.fromOffset(x, y),
-                Size = UDim2.fromOffset(w, h),
-                Parent = icon,
-            })
-            AddCorner(2, p)
-            return p
+        AddCorner(3, outline)
+        NewLabel(">_", {
+            Position = UDim2.fromOffset(2, 1),
+            Size = UDim2.new(1, -4, 1, -2),
+            Font = Fonts.Bold,
+            TextSize = 10,
+            TextColor3 = ink,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Parent = outline,
+        })
+    elseif val == "Server" then
+        for row = 0, 2 do
+            part(1, 1 + row * 6, 16, 4)
+            part(3, 2 + row * 6, 2, 2, Palette.BG)
         end
-        if val == "Windows" then
-            part(1, 1, 7, 7); part(10, 1, 7, 7)
-            part(1, 10, 7, 7); part(10, 10, 7, 7)
-        elseif val == "Console" then
-            local outline = New("Frame", {
-                BackgroundTransparency = 1,
-                BorderSizePixel = 1,
-                BorderColor3 = ink,
-                Size = UDim2.fromOffset(18, 15),
-                Position = UDim2.fromOffset(0, 1),
-                Parent = icon,
-            })
-            AddCorner(3, outline)
-            NewLabel(">_", {
-                Position = UDim2.fromOffset(2, 1),
-                Size = UDim2.new(1, -4, 1, -2),
-                Font = Fonts.Bold,
-                TextSize = 10,
-                TextColor3 = ink,
-                TextXAlignment = Enum.TextXAlignment.Center,
-                Parent = outline,
-            })
-        elseif val == "Server" then
-            for row = 0, 2 do
-                part(1, 1 + row * 6, 16, 4)
-                part(3, 2 + row * 6, 2, 2, Palette.BG)
-            end
-        else
-            NewLabel("•", {
-                Size = UDim2.fromScale(1, 1),
-                Font = Fonts.Bold,
-                TextSize = 18,
-                TextColor3 = ink,
-                TextXAlignment = Enum.TextXAlignment.Center,
-                Parent = icon,
-            })
-        end
+    elseif val == "Home" then
+        part(8, 1, 2, 8, ink).Rotation = 45
+        part(3, 6, 2, 8, ink).Rotation = -45
+        part(5, 9, 9, 8, ink)
+        part(8, 12, 3, 5, Palette.Panel)
+    elseif val == "Admin Abuse" then
+        local shield = part(3, 1, 12, 16, Palette.Panel2)
+        AddStroke(ink, 1.3, 0, shield)
+        NewLabel("!", {
+            Size = UDim2.fromScale(1, 1),
+            Font = Fonts.Bold,
+            TextSize = 13,
+            TextColor3 = ink,
+            TextXAlignment = Enum.TextXAlignment.Center,
+            Parent = shield,
+        })
+    elseif val == "Misc" then
+        part(2, 3, 14, 2); part(2, 8, 14, 2); part(2, 13, 14, 2)
+    elseif val == "Settings" then
+        part(1, 3, 16, 2); part(1, 8, 16, 2); part(1, 13, 16, 2)
+        part(5, 1, 3, 6, Palette.Panel2); part(10, 6, 3, 6, Palette.Panel2)
+    else
+        part(2, 2, 14, 14)
     end
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
@@ -4127,6 +4120,55 @@ local function addPill(text, width, accent, order, iconName)
                 ImageColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
                 Parent = box,
             })
+        else
+            iconImg = New("Frame", {
+                Name = "PillIconFallback",
+                BackgroundTransparency = 1,
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 9, 0.5, 0),
+                Size = UDim2.fromOffset(13, 13),
+                Parent = box,
+            })
+            local iconColor = accent and Color3.new(1, 1, 1) or Palette.Muted
+            local circle = New("Frame", {
+                BackgroundTransparency = 1,
+                BorderSizePixel = 1,
+                BorderColor3 = iconColor,
+                Size = UDim2.fromScale(1, 1),
+                Parent = iconImg,
+            })
+            AddCorner(7, circle)
+            if string.find(iconName, "globe", 1, true) then
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 1),
+                    Size = UDim2.new(0, 1, 1, -2),
+                    Parent = iconImg,
+                })
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0, 1, 0.5, -0.5),
+                    Size = UDim2.new(1, -2, 0, 1),
+                    Parent = iconImg,
+                })
+            else
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 3),
+                    Size = UDim2.new(0, 1, 0, 4),
+                    Parent = iconImg,
+                })
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 6),
+                    Size = UDim2.new(0, 4, 0, 1),
+                    Parent = iconImg,
+                })
+            end
         end
     end
     local lbl = NewLabel(text, {
@@ -4183,6 +4225,30 @@ if searchIcon then
         ImageColor3 = Palette.Dim,
         Parent = HSN.searchBox,
     })
+else
+    local magnifier = New("Frame", {
+        BackgroundTransparency = 1,
+        Position = UDim2.fromOffset(10, 6),
+        Size = UDim2.fromOffset(15, 15),
+        Parent = HSN.searchBox,
+    })
+    local lens = New("Frame", {
+        BackgroundTransparency = 1,
+        BorderSizePixel = 1,
+        BorderColor3 = Palette.Dim,
+        Size = UDim2.fromOffset(9, 9),
+        Parent = magnifier,
+    })
+    AddCorner(8, lens)
+    local handle = New("Frame", {
+        BackgroundColor3 = Palette.Dim,
+        BorderSizePixel = 0,
+        Rotation = 45,
+        Position = UDim2.fromOffset(9, 9),
+        Size = UDim2.fromOffset(2, 6),
+        Parent = magnifier,
+    })
+    AddCorner(2, handle)
 end
 track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
     HSN.searchQuery = HSN.searchBox.Text
@@ -8642,24 +8708,34 @@ imgWait = 0
 -- Re-apply rounded corners after the host place finishes its own GUI pass.
 -- Some places rewrite GUI appearance shortly after PlayerGui is created.
 local cornerWatches = setmetatable({}, { __mode = "k" })
-local ensureButtonCorner
-ensureButtonCorner = function(button)
-    if not button or not button:IsA("GuiButton") then
+local ensureRoundedObject
+ensureRoundedObject = function(node)
+    if not node or not node:IsA("GuiObject") then
         return
     end
-    local corner = button:FindFirstChildOfClass("UICorner")
-    if not corner then
-        corner = AddCorner(8, button)
-    elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 8 then
-        corner.CornerRadius = UDim.new(0, 8)
+    local isButton = node:IsA("GuiButton")
+    local isPanel = false
+    if node:IsA("Frame") then
+        local size = node.AbsoluteSize
+        isPanel = node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 32
     end
-    if not cornerWatches[button] then
-        cornerWatches[button] = true
-        track(button.ChildRemoved:Connect(function(child)
+    if not isButton and not isPanel then
+        return
+    end
+    local targetRadius = isButton and 8 or 10
+    local corner = node:FindFirstChildOfClass("UICorner")
+    if not corner then
+        corner = AddCorner(targetRadius, node)
+    elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < targetRadius then
+        corner.CornerRadius = UDim.new(0, targetRadius)
+    end
+    if not cornerWatches[node] then
+        cornerWatches[node] = true
+        track(node.ChildRemoved:Connect(function(child)
             if child:IsA("UICorner") then
                 task.defer(function()
-                    if button.Parent then
-                        ensureButtonCorner(button)
+                    if node.Parent then
+                        ensureRoundedObject(node)
                     end
                 end)
             end
@@ -8668,8 +8744,8 @@ ensureButtonCorner = function(button)
     if corner and not cornerWatches[corner] then
         cornerWatches[corner] = true
         track(corner:GetPropertyChangedSignal("CornerRadius"):Connect(function()
-            if corner.Parent == button and corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 8 then
-                corner.CornerRadius = UDim.new(0, 8)
+            if corner.Parent == node and corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < targetRadius then
+                corner.CornerRadius = UDim.new(0, targetRadius)
             end
         end))
     end
@@ -8677,13 +8753,13 @@ end
 local function ensureRoundedButtons()
     pcall(function()
         for _, node in ipairs(absoluteSize:GetDescendants()) do
-            ensureButtonCorner(node)
+            ensureRoundedObject(node)
         end
     end)
 end
 track(absoluteSize.DescendantAdded:Connect(function(node)
     task.defer(function()
-        ensureButtonCorner(node)
+        ensureRoundedObject(node)
     end)
 end))
 task.defer(ensureRoundedButtons)
