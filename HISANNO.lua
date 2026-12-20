@@ -1098,7 +1098,7 @@ local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.fromOffset(280, 76),
+    Size = UDim2.fromOffset(224, 58),
     BackgroundColor3 = Color3.fromRGB(55, 54, 60),
     BackgroundTransparency = 0.03,
     BorderSizePixel = 0,
@@ -1114,8 +1114,8 @@ New("UIGradient", {
     Parent = sniperHud,
 })
 local sniperHudTitle = NewLabel("HISANNO | Code Sniper", {
-    Position = UDim2.fromOffset(36, 6),
-    Size = UDim2.new(1, -48, 0, 14),
+    Position = UDim2.fromOffset(32, 3),
+    Size = UDim2.new(1, -42, 0, 12),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
@@ -1126,8 +1126,8 @@ local sniperCodeIcon = resolveImage(Config.PillIcons.code, nil)
 if sniperCodeIcon then
     NewImage(sniperCodeIcon, {
         AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 12, 0, 17),
-        Size = UDim2.fromOffset(17, 17),
+        Position = UDim2.new(0, 10, 0, 10),
+        Size = UDim2.fromOffset(14, 14),
         ImageColor3 = Palette.Accent2,
         ZIndex = 92,
         Parent = sniperHud,
@@ -1136,8 +1136,8 @@ end
 local sniperWords = New("Frame", {
     Name = "CodeWords",
     BackgroundTransparency = 1,
-    Position = UDim2.new(0, 42, 0, 24),
-    Size = UDim2.new(1, -54, 0, 18),
+    Position = UDim2.new(0, 34, 0, 16),
+    Size = UDim2.new(1, -44, 0, 14),
     Parent = sniperHud,
 })
 local sniperHudSteps = {}
@@ -1157,8 +1157,8 @@ for index = 1, 3 do
 end
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.new(0, 42, 0, 48),
-    Size = UDim2.new(1, -54, 0, 2),
+    Position = UDim2.new(0, 34, 0, 34),
+    Size = UDim2.new(1, -44, 0, 2),
     BackgroundColor3 = Color3.fromRGB(91, 88, 98),
     BorderSizePixel = 0,
     ZIndex = 91,
@@ -1191,8 +1191,8 @@ for index = 1, 3 do
     sniperHudDots[index] = dot
 end
 local sniperHudStatus = NewLabel("LISTENING", {
-    Position = UDim2.new(0, 12, 0, 57),
-    Size = UDim2.new(1, -24, 0, 14),
+    Position = UDim2.new(0, 8, 0, 40),
+    Size = UDim2.new(1, -16, 0, 12),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -2663,8 +2663,9 @@ do
             return 
         end
         local lowerText = string.lower(tostring(lower))
+        local directUseCode = string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]")
         local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
-        if not flag then
+        if not flag and not directUseCode then
             return 
         end
         if string.find(lowerText, "global", 1, true) then
@@ -8343,8 +8344,8 @@ HSN.pillBtn = pillBtn
 positionCodeSniperPill = function()
     if not HSN.pillBtn then return end
     local viewport = y()
-    local height = 76
-    local width = math.min(280, math.max(200, viewport.X - 16))
+    local height = 58
+    local width = math.min(224, math.max(180, viewport.X - 16))
     local pillSize = HSN.pillBtn.Size
     local centerX = HSN.pillBtn.Position.X.Offset + pillSize.X.Offset * 0.5
     local posY = HSN.pillBtn.Position.Y.Offset + pillSize.Y.Offset + 7
