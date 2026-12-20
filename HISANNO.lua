@@ -902,7 +902,9 @@ end
 imgWait = 0.7
 local brandImages = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
-    Banner = resolveImage(Config.ImageFiles.Banner, nil),
+    -- Do not load somebody else's banner by default. Use a neutral HISANNO
+    -- gradient until the owner supplies their own artwork.
+    Banner = nil,
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
 }
