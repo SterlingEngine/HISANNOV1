@@ -4686,8 +4686,10 @@ hero.avatar = New("Frame", {
     Name = "Avatar",
     Size = UDim2.fromOffset(56, 56),
     BackgroundTransparency = 1,
+    ClipsDescendants = true,
     Parent = hero.profile,
 })
+AddCorner(12, hero.avatar)
 if brandImages.Avatar then
     NewImage(brandImages.Avatar, {
         Size = UDim2.fromScale(1, 1),
@@ -4829,23 +4831,25 @@ NewLabel("Features", {
     TextSize = FontSizes.H3,
     Parent = hero.features,
 })
+local featureGlyphs = { "CS", "SV", "⚙", "MB" }
 for key, val in ipairs(Config.Features) do
-    local parent
-    local flag = brandImages.Mark ~= nil
-    if flag then
-        parent = NewImage(brandImages.Mark, {
-            Size = UDim2.fromOffset(21, 21),
-            Parent = hero.features,
-        })
-    else
-        parent = New("Frame", {
-            Size = UDim2.fromOffset(12, 12),
-            BackgroundColor3 = Palette.Accent,
-            BorderSizePixel = 0,
-            Parent = hero.features,
-        })
-        AddCorner(6, parent)
-    end
+    local parent = New("Frame", {
+        Name = "FeatureIcon_" .. tostring(key),
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        Parent = hero.features,
+    })
+    AddCorner(7, parent)
+    AddStroke(Palette.Accent, 1, 0.3, parent)
+    NewLabel(featureGlyphs[key] or "•", {
+        Size = UDim2.fromScale(1, 1),
+        Font = Fonts.Bold,
+        TextSize = key == 3 and 14 or FontSizes.Badge,
+        TextColor3 = Palette.Accent2,
+        TextXAlignment = Enum.TextXAlignment.Center,
+        Parent = parent,
+    })
     local label = NewLabel(val, {
         Size = UDim2.new(0.5, -56, 0, 22),
         TextSize = FontSizes.H3,
@@ -4853,7 +4857,7 @@ for key, val in ipairs(Config.Features) do
     })
     hero.feats[key] = {
         Mark = parent,
-        IsImage = flag,
+        IsImage = false,
         Text = label,
     }
 end
@@ -8196,6 +8200,7 @@ AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
     Size = UDim2.fromOffset(36, 36),
+    ClipsDescendants = true,
     BackgroundColor3 = Palette.Panel2,
     BorderSizePixel = 0,
     Parent = pillBtn,
@@ -8771,15 +8776,13 @@ ensureRoundedObject = function(node)
         return
     end
     local isButton = node:IsA("GuiButton")
-    local isPanel = false
-    if node:IsA("Frame") then
-        local size = node.AbsoluteSize
-        isPanel = node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 32
-    end
+    local isPanel = node:IsA("Frame") or node:IsA("TextLabel") or node:IsA("ImageLabel")
+    local size = node.AbsoluteSize
+    isPanel = isPanel and node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 22
     if not isButton and not isPanel then
         return
     end
-    local targetRadius = isButton and 8 or 10
+    local targetRadius = isButton and 10 or (math.min(size.X, size.Y) >= 54 and 12 or 8)
     local corner = node:FindFirstChildOfClass("UICorner")
     if not corner then
         corner = AddCorner(targetRadius, node)
