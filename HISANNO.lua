@@ -601,6 +601,7 @@ end
 local function NewCard(props, radius)
     local tbl = {
         BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.08,
         BorderSizePixel = 0,
     }
     for key, val in pairs(props or {
@@ -1097,7 +1098,7 @@ local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.fromOffset(280, 66),
+    Size = UDim2.fromOffset(280, 76),
     BackgroundColor3 = Color3.fromRGB(55, 54, 60),
     BackgroundTransparency = 0.03,
     BorderSizePixel = 0,
@@ -1110,6 +1111,15 @@ AddStroke(Palette.Accent, 1.2, 0.12, sniperHud)
 New("UIGradient", {
     Color = ColorSequence.new(Color3.fromRGB(47, 46, 52), Color3.fromRGB(86, 84, 91)),
     Rotation = 0,
+    Parent = sniperHud,
+})
+local sniperHudTitle = NewLabel("HISANNO | Code Sniper", {
+    Position = UDim2.fromOffset(36, 6),
+    Size = UDim2.new(1, -48, 0, 14),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.Caption,
+    TextColor3 = Palette.Text,
+    ZIndex = 92,
     Parent = sniperHud,
 })
 local sniperCodeIcon = resolveImage(Config.PillIcons.code, nil)
@@ -1126,7 +1136,7 @@ end
 local sniperWords = New("Frame", {
     Name = "CodeWords",
     BackgroundTransparency = 1,
-    Position = UDim2.new(0, 42, 0, 7),
+    Position = UDim2.new(0, 42, 0, 24),
     Size = UDim2.new(1, -54, 0, 18),
     Parent = sniperHud,
 })
@@ -1147,7 +1157,7 @@ for index = 1, 3 do
 end
 local sniperHudTrack = New("Frame", {
     Name = "ProgressTrack",
-    Position = UDim2.new(0, 42, 0, 31),
+    Position = UDim2.new(0, 42, 0, 48),
     Size = UDim2.new(1, -54, 0, 2),
     BackgroundColor3 = Color3.fromRGB(91, 88, 98),
     BorderSizePixel = 0,
@@ -1181,7 +1191,7 @@ for index = 1, 3 do
     sniperHudDots[index] = dot
 end
 local sniperHudStatus = NewLabel("LISTENING", {
-    Position = UDim2.new(0, 12, 0, 43),
+    Position = UDim2.new(0, 12, 0, 57),
     Size = UDim2.new(1, -24, 0, 14),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
@@ -3759,7 +3769,7 @@ if menuBgImage then
         Name = "MenuBackground",
         Size = UDim2.fromScale(1, 1),
         ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.38,
+        ImageTransparency = 0.28,
         ZIndex = 0,
         Parent = frame,
     })
@@ -3770,7 +3780,7 @@ New("Frame", {
     Name = "MenuShade",
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = Color3.new(0.027, 0.027, 0.043),
-    BackgroundTransparency = menuBgImage and 0.45 or 0.02,
+    BackgroundTransparency = menuBgImage and 0.58 or 0.02,
     BorderSizePixel = 0,
     ZIndex = 0,
     Parent = frame,
@@ -5241,7 +5251,7 @@ pages["Admin Abuse"] = function(arg)
         Parent = scroll,
     })
     -- ===== Auto Sniper Codes =====
-    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 236)
+    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 270)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
@@ -5298,6 +5308,30 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
     end)
+    local previewRow = addRow(sniperCard, 214, "Preview HUD", "Visual sample only; it does not redeem a code", 74)
+    local previewButton = addBtn(previewRow, "Preview", -12, 62)
+    local previewRun = 0
+    track(previewButton.MouseButton1Click:Connect(function()
+        previewRun = previewRun + 1
+        local runId = previewRun
+        local sample = { "I", "LOVE", "BRO" }
+        if sniperHudRender then pcall(sniperHudRender, { sample[1] }, 3, "LISTENING", true) end
+        task.delay(0.45, function()
+            if runId == previewRun and sniperHudRender then
+                pcall(sniperHudRender, { sample[1], sample[2] }, 3, "LISTENING", true)
+            end
+        end)
+        task.delay(0.9, function()
+            if runId == previewRun and sniperHudRender then
+                pcall(sniperHudRender, sample, 3, "SUCCESS", true)
+            end
+        end)
+        task.delay(3.8, function()
+            if runId ~= previewRun or not sniperHudRender then return end
+            local actualWords = #seenCodes.pending > 0 and seenCodes.pending or seenCodes.lastSteps
+            pcall(sniperHudRender, actualWords, seenCodes.wordLimit, seenCodes.sniperStatus, seenCodes.enabled)
+        end)
+    end))
     -- ===== Auto Fuse Machine =====
     local raritiesPerRow = 4
     local raritiesRows = math.max(1, math.ceil(#rarityList / raritiesPerRow))
@@ -8204,7 +8238,7 @@ HSN.pillBtn = pillBtn
 positionCodeSniperPill = function()
     if not HSN.pillBtn then return end
     local viewport = y()
-    local height = 66
+    local height = 76
     local width = math.min(280, math.max(200, viewport.X - 16))
     local pillSize = HSN.pillBtn.Size
     local centerX = HSN.pillBtn.Position.X.Offset + pillSize.X.Offset * 0.5
@@ -8299,7 +8333,7 @@ layoutChildren = function()
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
     local maxPillY = result.Y - markW
     if sniperHud.Visible then
-        maxPillY = math.max(0, maxPillY - 80)
+        maxPillY = math.max(0, maxPillY - 86)
     end
     pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, maxPillY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
@@ -8677,7 +8711,7 @@ end, function(arg, deltaY)
     local result = y()
     fromOffset = clampMid(savedX + arg, 0, result.X - pillBtn.Size.X.Offset)
     local maxY = result.Y - pillBtn.Size.Y.Offset
-    if sniperHud.Visible then maxY = math.max(0, maxY - 80) end
+    if sniperHud.Visible then maxY = math.max(0, maxY - 86) end
     pillPosY = clampMid(savedY + deltaY, 0, maxY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
 end, function(arg)
