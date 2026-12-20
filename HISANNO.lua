@@ -3644,12 +3644,26 @@ local function setNavActive(arg, on)
         })
     end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
-    if val.Icon and (val.Icon:IsA("ImageLabel") or val.Icon:IsA("ImageButton")) then
-        PlayTween(val.Icon, TweenFast, {
-            ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226),
-        })
-    elseif val.Icon and val.Icon:IsA("TextLabel") then
-        val.Icon.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226)
+    -- Icon may be an ImageLabel, a TextLabel, or a native Frame drawing.
+    -- Never tween ImageColor3 blindly: Roblox throws on Frame fallbacks and
+    -- aborts menu startup. Update only properties supported by the instance.
+    if val.Icon then
+        local iconColor = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226)
+        pcall(function()
+            if val.Icon:IsA("ImageLabel") or val.Icon:IsA("ImageButton") then
+                val.Icon.ImageColor3 = iconColor
+            elseif val.Icon:IsA("TextLabel") or val.Icon:IsA("TextButton") then
+                val.Icon.TextColor3 = iconColor
+            elseif val.Icon:IsA("Frame") then
+                for _, child in ipairs(val.Icon:GetDescendants()) do
+                    if child:IsA("Frame") then
+                        child.BackgroundColor3 = iconColor
+                    elseif child:IsA("TextLabel") then
+                        child.TextColor3 = iconColor
+                    end
+                end
+            end
+        end)
     end
 end
 local function navCaption(caption, order)
