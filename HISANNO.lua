@@ -2584,6 +2584,7 @@ do
     end
     local chatConns = {
     }
+    local scanGeneration = 0
     local function clearChatConns()
         for key, val in ipairs(chatConns) do
             pcall(function()
@@ -2593,28 +2594,38 @@ do
         chatConns = {
         }
     end
-    local function connectDescendants(arg)
-        if not arg then
-            return 
+    local function connectDescendants(root, generation)
+        if not root then
+            return
         end
-        local ok, err = pcall(function()
-            return arg:GetDescendants()
-        end)
-        if not ok or not err then
-            return 
-        end
-        for key, val in ipairs(err) do
-            pcall(function()
-                if val:IsA("TextLabel") or val:IsA("TextButton") then
-                    connect(val)
-                    if seenCodes.enabled then
-                        watchLabel(val)
-                    end
-                end
+        -- Walking every GUI synchronously can lock the client for tens of
+        -- seconds. Scan only chat UI roots and yield between small batches.
+        task.spawn(function()
+            local ok, descendants = pcall(function()
+                return root:GetDescendants()
             end)
-        end
+            if not ok or not descendants then
+                return
+            end
+            for index, item in ipairs(descendants) do
+                if generation ~= scanGeneration or not seenCodes.enabled then
+                    return
+                end
+                if index % 100 == 0 then
+                    task.wait()
+                end
+                pcall(function()
+                    if item:IsA("TextLabel") or item:IsA("TextButton") then
+                        connect(item)
+                        watchLabel(item)
+                    end
+                end)
+            end
+        end)
     end
     local function reconnectAll()
+        scanGeneration = scanGeneration + 1
+        local generation = scanGeneration
         clearChatConns()
         local tbl = {
         }
@@ -2627,7 +2638,6 @@ do
         if CoreGui then
             tbl[#tbl + 1] = CoreGui
         end
-        tbl[#tbl + 1] = Workspace
         pcall(function()
             local result = game:GetService("TextChatService")
             if result and result.OnIncomingMessage then
@@ -2664,7 +2674,7 @@ do
                     end)
                 end)
             end)
-            connectDescendants(val)
+            connectDescendants(val, generation)
         end
     end
     local notifHooked = false
@@ -2760,6 +2770,12 @@ do
                 end
                 local descendants = flag:GetDescendants()
                 for key, val in ipairs(descendants) do
+                    if key % 100 == 0 then
+                        task.wait()
+                    end
+                    if not seenCodes.enabled then
+                        return
+                    end
                     if val:IsA("RemoteEvent") then
                         local ok, err = pcall(function()
                             return connFn(val.OnClientEvent)
@@ -2810,6 +2826,7 @@ do
             reconnectAll()
             logLine("Code Sniper: ON", Color3.fromRGB(100, 255, 150))
         else
+            scanGeneration = scanGeneration + 1
             clearChatConns()
             logLine("Code Sniper: OFF", Color3.fromRGB(255, 200, 100))
         end
@@ -8276,13 +8293,13 @@ gotoPage = function(arg)
                         node.CanvasPosition = Vector2.new(0, 0)
                     end
                 end
-                visible.Visible = false
-                task.wait()
-                if pageName == arg and visible.Parent then
-                    visible.Visible = true
-                    pcall(normalizeScrolls, visible)
-                end
             end)
+            visible.Visible = false
+            task.wait(0.05)
+            if pageName == arg and visible.Parent then
+                visible.Visible = true
+                pcall(normalizeScrolls, visible)
+            end
         end)
     end)
 end
