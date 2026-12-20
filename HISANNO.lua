@@ -2666,10 +2666,9 @@ do
         end
         local lowerText = string.lower(tostring(lower))
         local matchEnd = MatchTrigger(lowered)
-        local directUseCode = matchEnd ~= nil
-        local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
+        local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "global", 1, true) or lowerText == "admin" or lowerText == "server"
         local expectedAnswer = seenCodes.awaiting and seenCodes.awaitingAnswer
-        if not flag and not directUseCode and not expectedAnswer then
+        if not flag and not expectedAnswer then
             if seenCodes.logAll then
                 logLine(result, Color3.fromRGB(150, 180, 220))
             end
@@ -2890,9 +2889,10 @@ do
             return LocalPlayer:FindFirstChild("PlayerGui")
         end)
         if ok and playerGui then
-            -- Game announcements are often rendered in custom PlayerGui labels,
-            -- not the Roblox chat tree. Scan PlayerGui incrementally for those.
-            tbl[#tbl + 1] = playerGui
+            local chatRoot = playerGui:FindFirstChild("Chat") or playerGui:FindFirstChild("BubbleChat")
+            if chatRoot then
+                tbl[#tbl + 1] = chatRoot
+            end
         end
         if CoreGui then
             local robloxGui = CoreGui:FindFirstChild("RobloxGui")
