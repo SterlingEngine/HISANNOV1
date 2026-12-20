@@ -3684,18 +3684,64 @@ for key, val in ipairs(tbl) do
         })
         labelX = 40
     else
-        -- Always show a recognizable icon when image fetching/caching is
-        -- unavailable (common on executors without writefile/getcustomasset).
-        local fallbackGlyph = val == "Windows" and "⊞" or (val == "Console" and ">_" or "•")
-        icon = NewLabel(fallbackGlyph, {
-            Size = UDim2.fromOffset(18, 20),
-            Position = UDim2.new(0, 13, 0.5, -10),
-            Font = Fonts.Bold,
-            TextSize = val == "Console" and 13 or 19,
-            TextColor3 = Color3.fromRGB(214, 216, 226),
-            TextXAlignment = Enum.TextXAlignment.Center,
+        -- Draw essential nav icons with native GUI objects. This avoids blank
+        -- slots when an executor cannot download/cache PNGs or a CDN is down.
+        icon = New("Frame", {
+            Name = "FallbackIcon",
+            BackgroundTransparency = 1,
+            Size = UDim2.fromOffset(18, 18),
+            Position = UDim2.new(0, 13, 0.5, -9),
             Parent = btn,
         })
+        local ink = Color3.fromRGB(214, 216, 226)
+        local function part(x, y, w, h, color)
+            local p = New("Frame", {
+                BackgroundColor3 = color or ink,
+                BorderSizePixel = 0,
+                Position = UDim2.fromOffset(x, y),
+                Size = UDim2.fromOffset(w, h),
+                Parent = icon,
+            })
+            AddCorner(2, p)
+            return p
+        end
+        if val == "Windows" then
+            part(1, 1, 7, 7); part(10, 1, 7, 7)
+            part(1, 10, 7, 7); part(10, 10, 7, 7)
+        elseif val == "Console" then
+            local outline = New("Frame", {
+                BackgroundTransparency = 1,
+                BorderSizePixel = 1,
+                BorderColor3 = ink,
+                Size = UDim2.fromOffset(18, 15),
+                Position = UDim2.fromOffset(0, 1),
+                Parent = icon,
+            })
+            AddCorner(3, outline)
+            NewLabel(">_", {
+                Position = UDim2.fromOffset(2, 1),
+                Size = UDim2.new(1, -4, 1, -2),
+                Font = Fonts.Bold,
+                TextSize = 10,
+                TextColor3 = ink,
+                TextXAlignment = Enum.TextXAlignment.Center,
+                Parent = outline,
+            })
+        elseif val == "Server" then
+            for row = 0, 2 do
+                part(1, 1 + row * 6, 16, 4)
+                part(3, 2 + row * 6, 2, 2, Palette.BG)
+            end
+        else
+            NewLabel("•", {
+                Size = UDim2.fromScale(1, 1),
+                Font = Fonts.Bold,
+                TextSize = 18,
+                TextColor3 = ink,
+                TextXAlignment = Enum.TextXAlignment.Center,
+                Parent = icon,
+            })
+        end
     end
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
@@ -8016,10 +8062,12 @@ local function relayoutBody()
     for key, val in pairs(HSN.navItems) do
         if flag then
             val.Button.Size = UDim2.fromOffset(118, 34)
-            val.Icon.Visible = false
-            val.Label.Position = UDim2.new(0, 0, 0, 0)
-            val.Label.Size = UDim2.new(1, 0, 1, 0)
-            val.Label.TextXAlignment = Enum.TextXAlignment.Center
+            val.Icon.Visible = true
+            val.Icon.Position = UDim2.new(0, 8, 0.5, -9)
+            val.Icon.Size = UDim2.fromOffset(18, 18)
+            val.Label.Position = UDim2.new(0, 31, 0, 0)
+            val.Label.Size = UDim2.new(1, -34, 1, 0)
+            val.Label.TextXAlignment = Enum.TextXAlignment.Left
             if val.Badge then
                 val.Badge.Visible = false
             end
@@ -8186,6 +8234,18 @@ gotoPage = function(arg)
         })
     end
     task.defer(function()
+        -- Reparent/size every page on each navigation. The previous version
+        -- relied on menu reopening to repair stale page geometry.
+        pcall(ensureStructure)
+        for name, page in pairs(HSN.home) do
+            if page then
+                page.Visible = (name == arg)
+            end
+        end
+        if visible then
+            visible.Position = UDim2.fromOffset(0, 0)
+            visible.Size = UDim2.fromScale(1, 1)
+        end
         pcall(relayout)
         if not visible then
             return
