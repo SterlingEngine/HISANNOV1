@@ -7044,41 +7044,43 @@ do
         end
         return false
     end
-    local function pinGuiProperty(obj, property, value)
-        if not parts or not parts.guiConns or not obj then return end
-        local bucket = parts.guiConns[obj]
-        if not bucket then
-            bucket = {}
-            parts.guiConns[obj] = bucket
+    local function isDiceMenuObject(obj)
+        while obj do
+            if string.find(string.lower(obj.Name), "dice", 1, true) then
+                return true
+            end
+            obj = obj.Parent
         end
-        if bucket[property] then return end
-        local ok, signal = pcall(function() return obj:GetPropertyChangedSignal(property) end)
-        if ok and signal then
-            bucket[property] = signal:Connect(function()
-                if ultraOn and ultraMode and obj.Parent then
-                    pcall(function()
-                        if obj[property] ~= value then obj[property] = value end
-                    end)
-                end
-            end)
+        return false
+    end
+    local function hasRollAncestor(obj)
+        local node = obj
+        while node do
+            if string.find(string.lower(node.Name), "roll", 1, true) then
+                return true
+            end
+            node = node.Parent
         end
+        return false
     end
     local function sanitizeUltraGui(obj)
-        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) then return end
+        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) or isDiceMenuObject(obj) then return end
         if not parts then return end
+        if hasRollAncestor(obj) and (obj:IsA("GuiObject") or obj:IsA("ScreenGui")) then
+            pcall(function() obj:Destroy() end)
+            return
+        end
         if obj:IsA("UIGradient") then
             local saved = parts.gui[obj] or {}
             if saved.Enabled == nil then saved.Enabled = obj.Enabled end
             parts.gui[obj] = saved
             pcall(function() obj.Enabled = false end)
-            pinGuiProperty(obj, "Enabled", false)
             return
         elseif obj:IsA("UIScale") then
             local saved = parts.gui[obj] or {}
             if saved.Scale == nil then saved.Scale = obj.Scale end
             parts.gui[obj] = saved
             pcall(function() obj.Scale = 1 end)
-            pinGuiProperty(obj, "Scale", 1)
             return
         elseif not obj:IsA("GuiObject") then
             return
@@ -7095,7 +7097,6 @@ do
                 obj.Image = ""
                 obj.ImageColor3 = Color3.fromRGB(150, 150, 150)
             end)
-            pinGuiProperty(obj, "Image", "")
         end
         if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
             pcall(function()
@@ -7107,10 +7108,6 @@ do
             obj.BackgroundColor3 = Color3.fromRGB(112, 112, 112)
         end)
         parts.gui[obj] = saved
-        pinGuiProperty(obj, "BackgroundColor3", Color3.fromRGB(112, 112, 112))
-        if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-            pinGuiProperty(obj, "TextColor3", Color3.fromRGB(205, 205, 205))
-        end
     end
     local function stopAnimator(animator)
         if not ultraOn or not animator or not animator:IsA("Animator") or not parts then return end
@@ -7142,12 +7139,8 @@ do
                 end)
             end
         end
-        for _, bucket in pairs(parts.guiConns or {}) do
-            for _, connection in pairs(bucket) do pcall(function() connection:Disconnect() end) end
-        end
         for _, connection in pairs(parts.animators or {}) do pcall(function() connection:Disconnect() end) end
         parts.gui = setmetatable({}, { __mode = "k" })
-        parts.guiConns = setmetatable({}, { __mode = "k" })
         parts.animators = setmetatable({}, { __mode = "k" })
     end
     local function runCleanup(useUltra)
@@ -7246,7 +7239,6 @@ do
                 parts = {
                     parts = setmetatable({}, { __mode = "k" }),
                     gui = setmetatable({}, { __mode = "k" }),
-                    guiConns = setmetatable({}, { __mode = "k" }),
                     animators = setmetatable({}, { __mode = "k" }),
                     terrain = nil,
                     quality = nil,
@@ -7278,7 +7270,7 @@ do
             local result = runCleanup(ultraMode)
             if not ultraConn then
                 ultraConn = track(Workspace.DescendantAdded:Connect(function(arg)
-                    task.spawn(function()
+                    task.defer(function()
                         pcall(function()
                             if arg.Name == "HisannoOverhead" then
                                 return 
@@ -7321,7 +7313,7 @@ do
                     end)
                 end))
                 lightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(arg)
-                    task.spawn(function()
+                    task.defer(function()
                         pcall(function()
                             if (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
                                 arg:Destroy()
