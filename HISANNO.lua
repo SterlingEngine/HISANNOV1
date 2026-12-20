@@ -8197,20 +8197,9 @@ setMode = function(arg)
         pillBtn.Visible = false
         iconBtn.Visible = false
         task.defer(function()
-            local page = HSN.home[pageName]
-            if not page then
-                return
+            if gotoPage and HSN.home[pageName] then
+                gotoPage(pageName)
             end
-            pcall(function()
-                for _, node in ipairs(page:GetDescendants()) do
-                    if node.ClassName == "ScrollingFrame" then
-                        node.CanvasPosition = Vector2.new(0, 0)
-                    end
-                end
-                page.Visible = false
-                task.wait()
-                page.Visible = true
-            end)
         end)
     elseif arg == "pill" then
         shrinkMenu()
@@ -8233,9 +8222,9 @@ setMode = function(arg)
     end
 end
 gotoPage = function(arg)
-    if arg == pageName and HSN.home[arg] and HSN.home[arg].Visible then
-        return 
-    end
+    -- Always refresh, even when the selected page is already active. Home is
+    -- initially marked visible, so an early return here skipped its first
+    -- layout pass and produced the blank-page-until-reopen bug.
     local val = HSN.home[pageName]
     if val then
         val.Visible = false
@@ -8250,39 +8239,38 @@ gotoPage = function(arg)
         pcall(HSN.applySearch, HSN.searchQuery or "")
     end
     if visible then
-        pcall(function()
-            for _, node in ipairs(visible:GetDescendants()) do
-                if node.ClassName == "ScrollingFrame" then
-                    node.CanvasPosition = Vector2.new(0, 0)
-                end
-            end
-        end)
-        visible.Visible = true
-        visible.Position = UDim2.fromOffset(14, 0)
-        PlayTween(visible, HSN.TweenSlow, {
-            Position = UDim2.fromOffset(0, 0),
-        })
+        visible.Visible = false
+        visible.Position = UDim2.fromOffset(0, 0)
+        visible.Size = UDim2.fromScale(1, 1)
     end
     task.defer(function()
-        -- Reparent/size every page on each navigation. The previous version
-        -- relied on menu reopening to repair stale page geometry.
+        if pageName ~= arg then
+            return
+        end
+        -- Keep pages hidden until their final parent and bounds are ready.
+        -- Showing a frame before Roblox recalculates its descendants caused
+        -- the first visit to render blank; reopening happened to trigger it.
         pcall(ensureStructure)
-        for name, page in pairs(HSN.home) do
+        for _, page in pairs(HSN.home) do
             if page then
-                page.Visible = (name == arg)
+                page.Visible = false
             end
         end
-        if visible then
-            visible.Position = UDim2.fromOffset(0, 0)
-            visible.Size = UDim2.fromScale(1, 1)
-        end
-        pcall(relayout)
         if not visible then
             return
         end
+        visible.Position = UDim2.fromOffset(0, 0)
+        visible.Size = UDim2.fromScale(1, 1)
+        pcall(function()
+            if visible:IsA("ScrollingFrame") then
+                visible.CanvasPosition = Vector2.new(0, 0)
+                visible.AutomaticCanvasSize = Enum.AutomaticSize.None
+            end
+        end)
+        pcall(relayout)
         pcall(function()
             for _, node in ipairs(visible:GetDescendants()) do
-                if node.ClassName == "ScrollingFrame" then
+                if node:IsA("ScrollingFrame") then
                     node.AutomaticCanvasSize = Enum.AutomaticSize.None
                     node.AutomaticCanvasSize = Enum.AutomaticSize.Y
                     node.CanvasPosition = Vector2.new(0, 0)
@@ -8290,30 +8278,11 @@ gotoPage = function(arg)
             end
         end)
         pcall(normalizeScrolls, visible)
-        -- Newly selected pages may not render their descendants until the
-        -- frame has a finalized size. Refresh after layout, just as reopening
-        -- the menu used to do, and recalculate nested scroll bounds.
-        task.defer(function()
-            task.wait()
-            if pageName ~= arg or not visible.Parent then
-                return
-            end
-            pcall(function()
-                for _, node in ipairs(visible:GetDescendants()) do
-                    if node:IsA("ScrollingFrame") then
-                        node.AutomaticCanvasSize = Enum.AutomaticSize.None
-                        node.AutomaticCanvasSize = Enum.AutomaticSize.Y
-                        node.CanvasPosition = Vector2.new(0, 0)
-                    end
-                end
-            end)
-            visible.Visible = false
-            task.wait(0.05)
-            if pageName == arg and visible.Parent then
-                visible.Visible = true
-                pcall(normalizeScrolls, visible)
-            end
-        end)
+        task.wait(0.05)
+        if pageName == arg and visible.Parent then
+            visible.Visible = true
+            pcall(normalizeScrolls, visible)
+        end
     end)
 end
 HSN.home.Home.Visible = true
