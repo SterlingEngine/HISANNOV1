@@ -2668,7 +2668,8 @@ do
         local matchEnd = MatchTrigger(lowered)
         local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "global", 1, true) or lowerText == "admin" or lowerText == "server"
         local expectedAnswer = seenCodes.awaiting and seenCodes.awaitingAnswer
-        if not flag and not expectedAnswer then
+        local guiUseCode = lowerText == "gui" and matchEnd ~= nil and (string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]"))
+        if not flag and not expectedAnswer and not guiUseCode then
             if seenCodes.logAll then
                 logLine(result, Color3.fromRGB(150, 180, 220))
             end
@@ -2692,6 +2693,7 @@ do
             seenCodes.awaiting = true
             seenCodes.awaitingAnswer = false
             if cleaned == "" then
+                if lowerText == "gui" then return end
                 logLine("Trigger found! Waiting for answer...", Color3.fromRGB(255, 200, 100))
                 seenCodes.awaitingAnswer = true
                 return 
@@ -2808,12 +2810,9 @@ do
                 flag = true
             end
             if not flag then
-                logMessage(text, "GLOBAL")
+                logMessage(text, "GUI")
             end
             return
-        end
-        if seenCodes.logAll then
-            logMessage(text, "CHAT")
         end
     end
     local function connect(arg)
@@ -2889,10 +2888,9 @@ do
             return LocalPlayer:FindFirstChild("PlayerGui")
         end)
         if ok and playerGui then
-            local chatRoot = playerGui:FindFirstChild("Chat") or playerGui:FindFirstChild("BubbleChat")
-            if chatRoot then
-                tbl[#tbl + 1] = chatRoot
-            end
+            -- Some games render code announcements in their own ScreenGui, outside chat.
+            -- The watcher only accepts an explicit USE CODE trigger from these labels.
+            tbl[#tbl + 1] = playerGui
         end
         if CoreGui then
             local robloxGui = CoreGui:FindFirstChild("RobloxGui")
