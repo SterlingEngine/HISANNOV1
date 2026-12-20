@@ -1057,16 +1057,13 @@ local sniperHud = New("Frame", {
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
     Size = UDim2.fromOffset(185, 48),
-    BackgroundColor3 = Palette.Panel,
-    BackgroundTransparency = 0.08,
+    BackgroundTransparency = 1,
     BorderSizePixel = 0,
     Visible = false,
     ZIndex = 90,
     Parent = absoluteSize,
 })
-AddCorner(14, sniperHud)
-AddStroke(Palette.Accent, 1.4, 0.15, sniperHud)
-local sniperHudTitle = NewLabel("HISANNO  /  CODE SNIPER", {
+local sniperHudTitle = NewLabel("CODE SNIPER", {
     Position = UDim2.fromOffset(8, 4),
     Size = UDim2.new(1, -16, 0, 14),
     Font = Fonts.Bold,
@@ -1132,6 +1129,9 @@ sniperHudRender = function(words, limit, status, enabled)
         sniperHud.Visible = active
         if HSN.pillBtn then
             local pill = HSN.pillBtn
+            if HSN.sniperDivider then
+                HSN.sniperDivider.Visible = active
+            end
             if active then
                 pill.Size = UDim2.fromOffset(360, 82)
                 sniperHud.Position = UDim2.fromOffset(164, 4)
@@ -4831,7 +4831,65 @@ NewLabel("Features", {
     TextSize = FontSizes.H3,
     Parent = hero.features,
 })
-local featureGlyphs = { "CS", "SV", "⚙", "MB" }
+local function drawFeatureIcon(kind, parent)
+    local ink = Palette.Accent2
+    local function strokeLine(x, y, w, h, color)
+        local bit = New("Frame", {
+            BackgroundColor3 = color or ink,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(x, y),
+            Size = UDim2.fromOffset(w, h),
+            Parent = parent,
+        })
+        AddCorner(math.min(w, h), bit)
+        return bit
+    end
+    local function ring(x, y, w, h, thickness)
+        local outline = New("Frame", {
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(x, y),
+            Size = UDim2.fromOffset(w, h),
+            Parent = parent,
+        })
+        AddStroke(ink, thickness or 1.5, 0, outline)
+        AddCorner(math.floor(math.min(w, h) / 2), outline)
+        return outline
+    end
+    if kind == 1 then -- target / code sniper
+        ring(5, 5, 12, 12, 1.5)
+        ring(9, 9, 4, 4, 1.2)
+        strokeLine(10, 2, 2, 4); strokeLine(10, 16, 2, 4)
+        strokeLine(2, 10, 4, 2); strokeLine(16, 10, 4, 2)
+    elseif kind == 2 then -- server stack
+        for row = 0, 2 do
+            local rack = New("Frame", {
+                BackgroundTransparency = 1,
+                BorderSizePixel = 0,
+                Position = UDim2.fromOffset(3, 3 + row * 6),
+                Size = UDim2.fromOffset(16, 5),
+                Parent = parent,
+            })
+            AddStroke(ink, 1.3, 0, rack); AddCorner(2, rack)
+            ring(5, 4 + row * 6, 2, 2, 0.8)
+            strokeLine(10, 5 + row * 6, 6, 1)
+        end
+    elseif kind == 3 then -- performance / equalizer
+        strokeLine(3, 17, 16, 1)
+        strokeLine(5, 11, 2, 6); strokeLine(9, 6, 2, 11)
+        strokeLine(13, 9, 2, 8); strokeLine(17, 3, 2, 14)
+    else -- phone / tablet / desktop
+        local device = New("Frame", {
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Position = UDim2.fromOffset(5, 2),
+            Size = UDim2.fromOffset(12, 18),
+            Parent = parent,
+        })
+        AddStroke(ink, 1.4, 0, device); AddCorner(3, device)
+        strokeLine(9, 16, 4, 1)
+    end
+end
 for key, val in ipairs(Config.Features) do
     local parent = New("Frame", {
         Name = "FeatureIcon_" .. tostring(key),
@@ -4842,14 +4900,7 @@ for key, val in ipairs(Config.Features) do
     })
     AddCorner(7, parent)
     AddStroke(Palette.Accent, 1, 0.3, parent)
-    NewLabel(featureGlyphs[key] or "•", {
-        Size = UDim2.fromScale(1, 1),
-        Font = Fonts.Bold,
-        TextSize = key == 3 and 14 or FontSizes.Badge,
-        TextColor3 = Palette.Accent2,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        Parent = parent,
-    })
+    drawFeatureIcon(key, parent)
     local label = NewLabel(val, {
         Size = UDim2.new(0.5, -56, 0, 22),
         TextSize = FontSizes.H3,
@@ -8196,6 +8247,15 @@ local pillBtn = New("TextButton", {
 HSN.pillBtn = pillBtn
 sniperHud.Parent = pillBtn
 sniperHud.ZIndex = 5
+local sniperDivider = New("Frame", {
+    Name = "CodeSniperDivider",
+    BackgroundColor3 = Palette.Edge,
+    BorderSizePixel = 0,
+    Visible = false,
+    Parent = pillBtn,
+})
+HSN.sniperDivider = sniperDivider
+AddCorner(1, sniperDivider)
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
@@ -8288,6 +8348,8 @@ layoutChildren = function()
         HSN.textSize.Size = UDim2.new(0, math.floor(104 * clamped), 0, math.floor(18 * clamped))
         HSN.discordLabel.Position = UDim2.fromOffset(math.floor(52 * clamped), math.floor(38 * clamped))
         HSN.discordLabel.Size = UDim2.new(0, math.floor(104 * clamped), 0, math.floor(14 * clamped))
+        HSN.sniperDivider.Position = UDim2.fromOffset(math.floor(154 * clamped), math.floor(10 * clamped))
+        HSN.sniperDivider.Size = UDim2.fromOffset(math.max(1, math.floor(clamped)), math.floor(62 * clamped))
         sniperHud.Position = UDim2.fromOffset(math.floor(164 * clamped), math.floor(4 * clamped))
         sniperHud.Size = UDim2.fromOffset(math.floor(190 * clamped), math.floor(74 * clamped))
         sniperHudTitle.Position = UDim2.fromOffset(0, 0)
@@ -8778,7 +8840,7 @@ ensureRoundedObject = function(node)
     local isButton = node:IsA("GuiButton")
     local isPanel = node:IsA("Frame") or node:IsA("TextLabel") or node:IsA("ImageLabel")
     local size = node.AbsoluteSize
-    isPanel = isPanel and node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 22
+    isPanel = isPanel and node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 14
     if not isButton and not isPanel then
         return
     end
