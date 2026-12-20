@@ -6766,43 +6766,6 @@ pages["Settings"] = function(arg)
         end)
     end)
     safe(function()
-        local testCard = addSection(list, "Code Sniper HUD Test", "Preview the separate Step / progress panel", 5, 86)
-        local testButton = addBtn(testCard, "TEST HUD", -14, 100)
-        local testRun = 0
-        track(testButton.Activated:Connect(function()
-            testRun = testRun + 1
-            local runId = testRun
-            local sample = { "W", "LOVE", "BRO" }
-            task.spawn(function()
-                local current = {}
-                for index, word in ipairs(sample) do
-                    if runId ~= testRun then
-                        return
-                    end
-                    current[index] = word
-                    if sniperHudRender then
-                        sniperHudRender(current, 3, "STEP " .. tostring(index) .. " / 3", true)
-                    end
-                    task.wait(0.55)
-                end
-                if runId ~= testRun then
-                    return
-                end
-                if sniperHudRender then
-                    sniperHudRender(sample, 3, "SUCCESS · WLOVEBRO", true)
-                end
-                task.wait(3)
-                if runId == testRun then
-                    if seenCodes.enabled then
-                        refreshSniperHud("LISTENING")
-                    elseif sniperHudRender then
-                        sniperHudRender({}, 3, "OFF", false)
-                    end
-                end
-            end)
-        end))
-    end)
-    safe(function()
         local card = addSection(list, "About", "Settings are saved to HISANNO/settings.txt", 4, 76)
         NewLabel("Version " .. Config.Version .. " · b" .. tostring(Config.Build), {
             Position = UDim2.fromOffset(14, 42),
@@ -8678,23 +8641,51 @@ end
 imgWait = 0
 -- Re-apply rounded corners after the host place finishes its own GUI pass.
 -- Some places rewrite GUI appearance shortly after PlayerGui is created.
+local cornerWatches = setmetatable({}, { __mode = "k" })
+local ensureButtonCorner
+ensureButtonCorner = function(button)
+    if not button or not button:IsA("GuiButton") then
+        return
+    end
+    local corner = button:FindFirstChildOfClass("UICorner")
+    if not corner then
+        corner = AddCorner(8, button)
+    elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 8 then
+        corner.CornerRadius = UDim.new(0, 8)
+    end
+    if not cornerWatches[button] then
+        cornerWatches[button] = true
+        track(button.ChildRemoved:Connect(function(child)
+            if child:IsA("UICorner") then
+                task.defer(function()
+                    if button.Parent then
+                        ensureButtonCorner(button)
+                    end
+                end)
+            end
+        end))
+    end
+    if corner and not cornerWatches[corner] then
+        cornerWatches[corner] = true
+        track(corner:GetPropertyChangedSignal("CornerRadius"):Connect(function()
+            if corner.Parent == button and corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 8 then
+                corner.CornerRadius = UDim.new(0, 8)
+            end
+        end))
+    end
+end
 local function ensureRoundedButtons()
     pcall(function()
         for _, node in ipairs(absoluteSize:GetDescendants()) do
-            if node:IsA("GuiButton") then
-                local corner = node:FindFirstChildOfClass("UICorner")
-                if not corner then
-                    local size = node.AbsoluteSize
-                    local radius = math.max(5, math.floor(math.min(size.X, size.Y) * 0.22))
-                    AddCorner(math.min(radius, 12), node)
-                elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < 5 then
-                    local size = node.AbsoluteSize
-                    corner.CornerRadius = UDim.new(0, math.min(12, math.max(5, math.floor(math.min(size.X, size.Y) * 0.22))))
-                end
-            end
+            ensureButtonCorner(node)
         end
     end)
 end
+track(absoluteSize.DescendantAdded:Connect(function(node)
+    task.defer(function()
+        ensureButtonCorner(node)
+    end)
+end))
 task.defer(ensureRoundedButtons)
 task.delay(0.8, ensureRoundedButtons)
 task.delay(2.5, ensureRoundedButtons)
