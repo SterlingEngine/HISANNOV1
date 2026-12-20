@@ -2327,7 +2327,7 @@ do
     end
     local function scanCollapsed(lowered, target)
         local targetLength = #target
-        for start = 1, #lowered do
+        for start = 1, 1 do
             if string.sub(lowered, start, start) == string.sub(target, 1, 1) then
                 local previous = string.sub(lowered, start - 1, start - 1)
                 if not string.match(previous, "%a") then
@@ -2388,30 +2388,32 @@ do
         return false
     end
     function MatchTrigger(text)
-        local lowered = string.lower(tostring(text or ""))
+        local original = string.lower(tostring(text or ""))
+        local leading = string.match(original, "^%s*") or ""
+        local lowered = string.sub(original, #leading + 1)
+        local label, tail = string.match(lowered, "^([%w_]+):%s*(.*)$")
+        if label == "system" or label == "admin" or label == "server" or label == "jumpscare" or label == "devfreez" or label == "global" then
+            lowered = tail
+        end
+        local baseOffset = #original - #lowered
         local best = nil
         for _, phrase in ipairs(buildReadyPhrases()) do
-            local allowWord = true
             local first, matchEnd = string.find(lowered, phrase, 1, true)
-            while first do
-                if triggerAccept(lowered, first, matchEnd, allowWord) then
-                    if not best or matchEnd > best then
-                        best = matchEnd
-                    end
-                    break
-                end
-                first, matchEnd = string.find(lowered, phrase, matchEnd + 1, true)
-            end
-        end
-        for _, collapsed in ipairs(buildCollapsedPhrases()) do
-            local matchStart, matchEnd = scanCollapsed(lowered, collapsed)
-            if matchEnd and triggerAccept(lowered, matchStart, matchEnd, true) then
+            if first == 1 and triggerAccept(lowered, first, matchEnd, false) then
                 if not best or matchEnd > best then
                     best = matchEnd
                 end
             end
         end
-        return best
+        for _, collapsed in ipairs(buildCollapsedPhrases()) do
+            local matchStart, matchEnd = scanCollapsed(lowered, collapsed)
+            if matchStart == 1 and matchEnd and triggerAccept(lowered, matchStart, matchEnd, false) then
+                if not best or matchEnd > best then
+                    best = matchEnd
+                end
+            end
+        end
+        return best and (best + baseOffset) or nil
     end
     function CleanAnswer(text, matchEnd)
         local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
@@ -2663,7 +2665,8 @@ do
             return 
         end
         local lowerText = string.lower(tostring(lower))
-        local directUseCode = string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]")
+        local matchEnd = MatchTrigger(lowered)
+        local directUseCode = matchEnd ~= nil
         local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
         local expectedAnswer = seenCodes.awaiting and seenCodes.awaitingAnswer
         if not flag and not directUseCode and not expectedAnswer then
@@ -2681,7 +2684,6 @@ do
                 return 
             end
         end
-        local matchEnd = MatchTrigger(lowered)
         local processed = matchEnd ~= nil
         local cleaned = ""
         if processed then
