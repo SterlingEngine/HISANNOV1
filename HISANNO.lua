@@ -67,6 +67,7 @@ local Config = {
     Discord = "discord.gg/qDYTj6ykD",
     GitHub = "github.com/SterlingEngine/HISANNO",
     ImageSource = "github",
+    UserBannerRawBase = "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/arena/c4a1e2a5-hisannov1/assets/",
     GithubRawBases = {
         "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
         "https://fastly.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
@@ -75,7 +76,7 @@ local Config = {
     },
     ImageFiles = {
         Logo = "logo_v2.png",
-        Banner = "banner.png",
+        Banner = "section-banner.png",
         Avatar = "avatar_v3.png",
         Mark = "h_mark.png",
     },
@@ -785,8 +786,12 @@ local function httpGet(arg)
         return nil
     end
     local body, done = nil, false
+    local imageBases = Config.GithubRawBases
+    if arg == Config.ImageFiles.Banner and Config.UserBannerRawBase then
+        imageBases = { Config.UserBannerRawBase }
+    end
     task.spawn(function()
-        for key, baseUrl in ipairs(Config.GithubRawBases) do
+        for key, baseUrl in ipairs(imageBases) do
             local ok, err = pcall(function()
                 return game:HttpGet(baseUrl .. arg)
             end)
@@ -902,9 +907,8 @@ end
 imgWait = 0.7
 local brandImages = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
-    -- Do not load somebody else's banner by default. Use a neutral HISANNO
-    -- gradient until the owner supplies their own artwork.
-    Banner = nil,
+    -- This is the banner supplied by the user in Google Drive.
+    Banner = resolveImage(Config.ImageFiles.Banner, nil),
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
 }
@@ -8295,7 +8299,8 @@ gotoPage = function(arg)
                 visible.AutomaticCanvasSize = Enum.AutomaticSize.None
             end
         end)
-        pcall(relayout)
+        -- Relayout is a viewport responsibility. Running it on navigation
+        -- repositions the Home hero/Features card when unrelated tabs open.
         pcall(function()
             for _, node in ipairs(visible:GetDescendants()) do
                 if node:IsA("ScrollingFrame") then
