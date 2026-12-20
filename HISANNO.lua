@@ -85,13 +85,19 @@ local Config = {
     BannerImage = "rbxassetid://88496977106953",
     AvatarImage = "rbxassetid://78769200177578",
     NavIcons = {
-        ["Home"] = "icon_home.png",
-        ["Admin Abuse"] = "icon_shield.png",
-        ["Misc"] = "icon_layers.png",
-        ["Windows"] = "icon_windows.png",
-        ["Server"] = "icon_server.png",
-        ["Console"] = "icon_console.png",
-        ["Settings"] = "icon_gear.png",
+        ["Home"] = "nav_home.png",
+        ["Admin Abuse"] = "nav_admin.png",
+        ["Misc"] = "nav_misc.png",
+        ["Windows"] = "nav_windows.png",
+        ["Server"] = "nav_server.png",
+        ["Console"] = "nav_console.png",
+        ["Settings"] = "nav_settings.png",
+    },
+    FeatureIcons = {
+        "feature_sniper.png",
+        "feature_tools.png",
+        "feature_performance.png",
+        "feature_devices.png",
     },
     News = {
         {
@@ -864,6 +870,12 @@ local function resolveImage(arg, isAssetId)
         or arg == Config.ImageFiles.Banner
         or arg == Config.ImageFiles.Avatar
         or arg == Config.ImageFiles.Mark
+    for _, iconFile in pairs(Config.NavIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
+    for _, iconFile in ipairs(Config.FeatureIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
     if Config.ImageSource == "github" and isConfirmedBrandAsset then
         local result = httpGet(arg)
         if result then
@@ -891,12 +903,10 @@ do
     }) do
         add(Config.ImageFiles[k])
     end
-    -- Prefetch only files actually shipped with this script's assets bundle.
-    -- Missing legacy filenames used to exhaust netFails and prevent later
-    -- valid images from loading.
-    add("icon_discord.png")
-    add("menu_bg.png")
+    -- Prefetch the confirmed brand assets and generated section/feature icons.
     add(Config.ImageFiles.Banner)
+    for _, iconFile in pairs(Config.NavIcons or {}) do add(iconFile) end
+    for _, iconFile in ipairs(Config.FeatureIcons or {}) do add(iconFile) end
     local nextIndex = 0
     local function worker()
         while true do
@@ -3904,77 +3914,26 @@ for key, val in ipairs(tbl) do
     })
     local icon
     local labelX = 40
-    -- Native line icons keep the sidebar complete even when executor image
-    -- loading is unavailable in a particular experience.
-    icon = New("Frame", {
-        Name = "FallbackIcon",
-        BackgroundTransparency = 1,
-        Size = UDim2.fromOffset(18, 18),
-        Position = UDim2.new(0, 13, 0.5, -9),
-        Parent = btn,
-    })
-    local ink = Color3.fromRGB(214, 216, 226)
-    local function part(x, y, w, h, color)
-        local p = New("Frame", {
-            BackgroundColor3 = color or ink,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(x, y),
-            Size = UDim2.fromOffset(w, h),
-            Parent = icon,
+    local iconFile = Config.NavIcons and Config.NavIcons[val]
+    local iconImage = iconFile and resolveImage(iconFile, nil)
+    if iconImage then
+        icon = NewImage(iconImage, {
+            Name = "SectionIcon",
+            Size = UDim2.fromOffset(19, 19),
+            Position = UDim2.new(0, 13, 0.5, -9),
+            ImageColor3 = Color3.fromRGB(214, 216, 226),
+            Parent = btn,
         })
-        AddCorner(2, p)
-        return p
-    end
-    if val == "Windows" then
-        part(1, 1, 7, 7); part(10, 1, 7, 7)
-        part(1, 10, 7, 7); part(10, 10, 7, 7)
-    elseif val == "Console" then
-        local outline = New("Frame", {
-            BackgroundTransparency = 1,
-            BorderSizePixel = 1,
-            BorderColor3 = ink,
-            Size = UDim2.fromOffset(18, 15),
-            Position = UDim2.fromOffset(0, 1),
-            Parent = icon,
-        })
-        AddCorner(3, outline)
-        NewLabel(">_", {
-            Position = UDim2.fromOffset(2, 1),
-            Size = UDim2.new(1, -4, 1, -2),
-            Font = Fonts.Bold,
-            TextSize = 10,
-            TextColor3 = ink,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            Parent = outline,
-        })
-    elseif val == "Server" then
-        for row = 0, 2 do
-            part(1, 1 + row * 6, 16, 4)
-            part(3, 2 + row * 6, 2, 2, Palette.BG)
-        end
-    elseif val == "Home" then
-        part(8, 1, 2, 8, ink).Rotation = 45
-        part(3, 6, 2, 8, ink).Rotation = -45
-        part(5, 9, 9, 8, ink)
-        part(8, 12, 3, 5, Palette.Panel)
-    elseif val == "Admin Abuse" then
-        local shield = part(3, 1, 12, 16, Palette.Panel2)
-        AddStroke(ink, 1.3, 0, shield)
-        NewLabel("!", {
-            Size = UDim2.fromScale(1, 1),
-            Font = Fonts.Bold,
-            TextSize = 13,
-            TextColor3 = ink,
-            TextXAlignment = Enum.TextXAlignment.Center,
-            Parent = shield,
-        })
-    elseif val == "Misc" then
-        part(2, 3, 14, 2); part(2, 8, 14, 2); part(2, 13, 14, 2)
-    elseif val == "Settings" then
-        part(1, 3, 16, 2); part(1, 8, 16, 2); part(1, 13, 16, 2)
-        part(5, 1, 3, 6, Palette.Panel2); part(10, 6, 3, 6, Palette.Panel2)
     else
-        part(2, 2, 14, 14)
+        icon = New("Frame", {
+            Name = "FallbackIcon",
+            BackgroundColor3 = Palette.Accent,
+            BorderSizePixel = 0,
+            Size = UDim2.fromOffset(8, 8),
+            Position = UDim2.new(0, 18, 0.5, -4),
+            Parent = btn,
+        })
+        AddCorner(4, icon)
     end
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
@@ -4831,65 +4790,6 @@ NewLabel("Features", {
     TextSize = FontSizes.H3,
     Parent = hero.features,
 })
-local function drawFeatureIcon(kind, parent)
-    local ink = Palette.Accent2
-    local function strokeLine(x, y, w, h, color)
-        local bit = New("Frame", {
-            BackgroundColor3 = color or ink,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(x, y),
-            Size = UDim2.fromOffset(w, h),
-            Parent = parent,
-        })
-        AddCorner(math.min(w, h), bit)
-        return bit
-    end
-    local function ring(x, y, w, h, thickness)
-        local outline = New("Frame", {
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(x, y),
-            Size = UDim2.fromOffset(w, h),
-            Parent = parent,
-        })
-        AddStroke(ink, thickness or 1.5, 0, outline)
-        AddCorner(math.floor(math.min(w, h) / 2), outline)
-        return outline
-    end
-    if kind == 1 then -- target / code sniper
-        ring(5, 5, 12, 12, 1.5)
-        ring(9, 9, 4, 4, 1.2)
-        strokeLine(10, 2, 2, 4); strokeLine(10, 16, 2, 4)
-        strokeLine(2, 10, 4, 2); strokeLine(16, 10, 4, 2)
-    elseif kind == 2 then -- server stack
-        for row = 0, 2 do
-            local rack = New("Frame", {
-                BackgroundTransparency = 1,
-                BorderSizePixel = 0,
-                Position = UDim2.fromOffset(3, 3 + row * 6),
-                Size = UDim2.fromOffset(16, 5),
-                Parent = parent,
-            })
-            AddStroke(ink, 1.3, 0, rack); AddCorner(2, rack)
-            ring(5, 4 + row * 6, 2, 2, 0.8)
-            strokeLine(10, 5 + row * 6, 6, 1)
-        end
-    elseif kind == 3 then -- performance / equalizer
-        strokeLine(3, 17, 16, 1)
-        strokeLine(5, 11, 2, 6); strokeLine(9, 6, 2, 11)
-        strokeLine(13, 9, 2, 8); strokeLine(17, 3, 2, 14)
-    else -- phone / tablet / desktop
-        local device = New("Frame", {
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Position = UDim2.fromOffset(5, 2),
-            Size = UDim2.fromOffset(12, 18),
-            Parent = parent,
-        })
-        AddStroke(ink, 1.4, 0, device); AddCorner(3, device)
-        strokeLine(9, 16, 4, 1)
-    end
-end
 for key, val in ipairs(Config.Features) do
     local parent = New("Frame", {
         Name = "FeatureIcon_" .. tostring(key),
@@ -4900,7 +4800,17 @@ for key, val in ipairs(Config.Features) do
     })
     AddCorner(7, parent)
     AddStroke(Palette.Accent, 1, 0.3, parent)
-    drawFeatureIcon(key, parent)
+    local iconImage = resolveImage(Config.FeatureIcons[key], nil)
+    if iconImage then
+        NewImage(iconImage, {
+            Name = "Artwork",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(15, 15),
+            ImageColor3 = Palette.Accent2,
+            Parent = parent,
+        })
+    end
     local label = NewLabel(val, {
         Size = UDim2.new(0.5, -56, 0, 22),
         TextSize = FontSizes.H3,
@@ -4908,7 +4818,7 @@ for key, val in ipairs(Config.Features) do
     })
     hero.feats[key] = {
         Mark = parent,
-        IsImage = false,
+        IsImage = iconImage ~= nil,
         Text = label,
     }
 end
