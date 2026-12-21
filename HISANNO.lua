@@ -3703,7 +3703,7 @@ AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
     Position = UDim2.fromOffset(12, 8),
-    Size = UDim2.fromOffset(196, 92),
+    Size = UDim2.fromOffset(196, 70),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -3714,45 +3714,44 @@ AddStroke(Palette.Edge, 1, 0.5, visible)
 if brandImages.Logo then
     NewImage(brandImages.Logo, {
         Name = "BrandWordmark",
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(112, 44),
+        Position = UDim2.fromOffset(7, 15),
+        Size = UDim2.fromOffset(48, 36),
+        ScaleType = Enum.ScaleType.Fit,
         Parent = visible,
     })
 end
 NewLabel("HISANNO", {
     Name = "BrandTitle",
-    AnchorPoint = Vector2.new(0.5, 1),
-    Position = UDim2.new(0.5, 0, 1, -5),
-    Size = UDim2.new(1, -12, 0, 18),
+    Position = UDim2.fromOffset(63, 8),
+    Size = UDim2.new(1, -72, 0, 17),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
-    TextXAlignment = Enum.TextXAlignment.Center,
+    TextXAlignment = Enum.TextXAlignment.Left,
     Parent = visible,
 })
--- Keep the game place name and player nickname separate from the logo artwork.
-local label = NewLabel(string.upper(fn()), {
+-- Compact brand lockup: small artwork, HISANNO name, place, and player.
+local label = NewLabel("Place: " .. string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.fromOffset(14, 103),
-    Size = UDim2.new(1, -28, 0, 16),
+    Position = UDim2.fromOffset(63, 29),
+    Size = UDim2.new(1, -72, 0, 15),
     Font = Fonts.Medium,
     TextSize = FontSizes.Small,
     TextColor3 = Palette.Muted,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
+    Parent = visible,
 })
 local brandNick = NewLabel(LocalPlayer.DisplayName or LocalPlayer.Name or "Player", {
     Name = "BrandNickname",
-    Position = UDim2.fromOffset(14, 120),
-    Size = UDim2.new(1, -28, 0, 14),
+    Position = UDim2.fromOffset(63, 47),
+    Size = UDim2.new(1, -72, 0, 14),
     Font = Fonts.Medium,
     TextSize = FontSizes.Badge,
     TextColor3 = Palette.Dim,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
+    Parent = visible,
 })
 track(LocalPlayer:GetPropertyChangedSignal("DisplayName"):Connect(function()
     brandNick.Text = LocalPlayer.DisplayName or LocalPlayer.Name or "Player"
@@ -8193,8 +8192,8 @@ local function relayoutBody()
         label.Visible = true
         card.Visible = true
         HSN.dragHint.Visible = false
-        scroll.Position = UDim2.fromOffset(10, 138)
-        scroll.Size = UDim2.new(1, -18, 1, -138 - 74)
+        scroll.Position = UDim2.fromOffset(10, 86)
+        scroll.Size = UDim2.new(1, -18, 1, -86 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
