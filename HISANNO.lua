@@ -76,10 +76,10 @@ local Config = {
         "https://raw.githubusercontent.com/SterlingEngine/HISANNO/main/assets/",
     },
     ImageFiles = {
-        Logo = "HISANNO_logo.png",
+        Logo = "HISANNO_wordmark_transparent.png",
         Banner = "HISANNO_banner_hero.png",
-        Avatar = "HISANNO_avatar_H.png",
-        Mark = "HISANNO_avatar_H.png",
+        Avatar = "HISANNO_avatar_transparent.png",
+        Mark = "HISANNO_avatar_transparent.png",
         MenuBackground = "sidebar_chibi_hd.png",
     },
     PillIcons = {
@@ -1092,76 +1092,7 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
-local sniperHudRender
-local positionCodeSniperPill
-local sniperHud = New("Frame", {
-    Name = "CodeSniperStatus",
-    AnchorPoint = Vector2.new(0, 0),
-    Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.fromOffset(224, 40),
-    BackgroundColor3 = Color3.fromRGB(55, 54, 60),
-    BackgroundTransparency = 0.03,
-    BorderSizePixel = 0,
-    Visible = false,
-    ZIndex = 90,
-    Parent = absoluteSize,
-})
-AddCorner(20, sniperHud)
-AddStroke(Palette.Accent, 1.2, 0.12, sniperHud)
-New("UIGradient", {
-    Color = ColorSequence.new(Color3.fromRGB(47, 46, 52), Color3.fromRGB(86, 84, 91)),
-    Rotation = 0,
-    Parent = sniperHud,
-})
-local sniperHudTitle = NewLabel("HISANNO | Code Sniper", {
-    Position = UDim2.fromOffset(32, 3),
-    Size = UDim2.new(1, -42, 0, 12),
-    Font = Fonts.Bold,
-    TextSize = FontSizes.Caption,
-    TextColor3 = Palette.Text,
-    ZIndex = 92,
-    Parent = sniperHud,
-})
-local sniperCodeIcon = resolveImage(Config.PillIcons.code, nil)
-if sniperCodeIcon then
-    NewImage(sniperCodeIcon, {
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.new(0, 10, 0, 10),
-        Size = UDim2.fromOffset(14, 14),
-        ImageColor3 = Palette.Accent2,
-        ZIndex = 92,
-        Parent = sniperHud,
-    })
-end
-local sniperHudStatus = NewLabel("LISTENING", {
-    Position = UDim2.new(0, 8, 0, 20),
-    Size = UDim2.new(1, -16, 0, 14),
-    Font = Fonts.Bold,
-    TextSize = FontSizes.Caption,
-    TextColor3 = Palette.Accent2,
-    TextXAlignment = Enum.TextXAlignment.Center,
-    ZIndex = 92,
-    Parent = sniperHud,
-})
-sniperHudRender = function(_, _, status, enabled)
-    pcall(function()
-        local state = string.upper(tostring(status or "LISTENING"))
-        if string.find(state, "SUCCESS", 1, true) then
-            state = "SUCCESS"
-            sniperHudStatus.TextColor3 = Palette.Green
-        elseif string.find(state, "FAILED", 1, true) or string.find(state, "INVALID", 1, true) then
-            state = "INVALID CODE"
-            sniperHudStatus.TextColor3 = Palette.Red
-        else
-            sniperHudStatus.TextColor3 = Palette.Accent2
-        end
-        sniperHudStatus.Text = state
-        sniperHud.Visible = enabled == true
-        if positionCodeSniperPill then
-            pcall(positionCodeSniperPill)
-        end
-    end)
-end
+-- Code Sniper keeps collection and redemption state internally; no secondary HUD is created.
 local insert = {
 }
 local function track(arg)
@@ -2147,10 +2078,6 @@ do
     local function refreshSniperHud(status)
         if status then
             seenCodes.sniperStatus = status
-        end
-        local words = #seenCodes.pending > 0 and seenCodes.pending or seenCodes.lastSteps
-        if sniperHudRender then
-            pcall(sniperHudRender, words, seenCodes.wordLimit, seenCodes.sniperStatus, seenCodes.enabled)
         end
     end
     local function setSniperResult(success, detail)
@@ -3745,40 +3672,39 @@ AddCorner(15, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    Position = UDim2.fromOffset(12, 10),
-    Size = UDim2.fromOffset(56, 56),
+    Position = UDim2.fromOffset(12, 8),
+    Size = UDim2.fromOffset(196, 96),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
+    ClipsDescendants = true,
     Parent = arg,
 })
-AddCorner(13, visible)
+AddCorner(16, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
 if brandImages.Logo then
-    local logoImage = NewImage(brandImages.Logo, {
-        Name = "BrandLogoImage",
+    NewImage(brandImages.Logo, {
+        Name = "BrandWordmark",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, -8, 1, -14),
+        Size = UDim2.new(1, -10, 1, -10),
         Parent = visible,
     })
-    -- Keep the supplied wide logo proportional and soften its sharp edges.
-    AddCorner(7, logoImage)
 else
-    NewLabel("H", {
+    NewLabel("HISANNO", {
         Size = UDim2.fromScale(1, 1),
         Font = Fonts.Black,
-        TextSize = FontSizes.Mega,
+        TextSize = FontSizes.H3,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = visible,
     })
 end
-local brand = NewLabel("HISANNO", {
-    Name = "Brand",
-    Position = UDim2.fromOffset(78, 13),
-    Size = UDim2.new(1, -90, 0, 26),
-    Font = Fonts.Bold,
-    TextSize = FontSizes.H3 + 8,
-    TextColor3 = Palette.Text,
+local label = NewLabel(string.upper(fn()), {
+    Name = "PlaceName",
+    Position = UDim2.fromOffset(14, 108),
+    Size = UDim2.new(1, -28, 0, 18),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Body,
+    TextColor3 = Palette.Muted,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = arg,
@@ -4650,14 +4576,14 @@ hero.avatar = New("Frame", {
     ClipsDescendants = true,
     Parent = hero.profile,
 })
-AddCorner(16, hero.avatar)
+AddCorner(999, hero.avatar)
 if brandImages.Avatar then
     local avatarImage = NewImage(brandImages.Avatar, {
         Name = "RoundedBrandAvatar",
         Size = UDim2.fromScale(1, 1),
         Parent = hero.avatar,
     })
-    AddCorner(16, avatarImage)
+    AddCorner(999, avatarImage)
 else
     local addStroke = New("Frame", {
         Size = UDim2.fromScale(1, 1),
@@ -5216,7 +5142,7 @@ pages["Admin Abuse"] = function(arg)
     })
     -- ===== Code Sniper =====
     -- The Code Sniper matcher and redemption logic above is backed up in the linked Drive reference.
-    local sniperCard, sniperHeader = addSection(scroll, "Code Sniper", "Auto-detect and redeem game code announcements", 1, 270, Config.PillIcons.code)
+    local sniperCard, sniperHeader = addSection(scroll, "Code Sniper", "Auto-detect and redeem game code announcements", 1, 260, Config.PillIcons.code)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
@@ -5273,30 +5199,6 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
     end)
-    local previewRow = addRow(sniperCard, 214, "Preview HUD", "Visual sample only; it does not redeem a code", 74)
-    local previewButton = addBtn(previewRow, "Preview", -12, 62)
-    local previewRun = 0
-    track(previewButton.MouseButton1Click:Connect(function()
-        previewRun = previewRun + 1
-        local runId = previewRun
-        local sample = { "I", "LOVE", "BRO" }
-        if sniperHudRender then pcall(sniperHudRender, { sample[1] }, 3, "LISTENING", true) end
-        task.delay(0.45, function()
-            if runId == previewRun and sniperHudRender then
-                pcall(sniperHudRender, { sample[1], sample[2] }, 3, "LISTENING", true)
-            end
-        end)
-        task.delay(0.9, function()
-            if runId == previewRun and sniperHudRender then
-                pcall(sniperHudRender, sample, 3, "SUCCESS", true)
-            end
-        end)
-        task.delay(3.8, function()
-            if runId ~= previewRun or not sniperHudRender then return end
-            local actualWords = #seenCodes.pending > 0 and seenCodes.pending or seenCodes.lastSteps
-            pcall(sniperHudRender, actualWords, seenCodes.wordLimit, seenCodes.sniperStatus, seenCodes.enabled)
-        end)
-    end))
     -- ===== Auto Fuse Machine =====
     local raritiesPerRow = 4
     local raritiesRows = math.max(1, math.ceil(#rarityList / raritiesPerRow))
@@ -8305,27 +8207,6 @@ local pillBtn = New("TextButton", {
     Parent = absoluteSize,
 })
 HSN.pillBtn = pillBtn
-positionCodeSniperPill = function()
-    if not HSN.pillBtn then return end
-    local viewport = y()
-    local height = 40
-    local width = math.min(224, math.max(180, viewport.X - 16))
-    local pillSize = HSN.pillBtn.Size
-    local centerX = HSN.pillBtn.Position.X.Offset + pillSize.X.Offset * 0.5
-    local posY = HSN.pillBtn.Position.Y.Offset + pillSize.Y.Offset + 7
-    local maxY = math.max(8, viewport.Y - height - 8)
-    posY = clampMid(posY, 8, maxY)
-    centerX = clampMid(centerX, width * 0.5 + 8, viewport.X - width * 0.5 - 8)
-    sniperHud.Size = UDim2.fromOffset(width, height)
-    sniperHud.AnchorPoint = Vector2.new(0.5, 0)
-    sniperHud.Position = UDim2.fromOffset(centerX, posY)
-end
-track(pillBtn:GetPropertyChangedSignal("Position"):Connect(function()
-    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
-end))
-track(pillBtn:GetPropertyChangedSignal("Size"):Connect(function()
-    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
-end))
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
@@ -8402,12 +8283,8 @@ layoutChildren = function()
     pillBtn.Size = UDim2.fromOffset(num, markW)
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
     local maxPillY = result.Y - markW
-    if sniperHud.Visible then
-        maxPillY = math.max(0, maxPillY - 86)
-    end
     pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, maxPillY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
-    if positionCodeSniperPill then pcall(positionCodeSniperPill) end
     local markSize = math.floor(36 * clamped)
     HSN.markFrame.Size = UDim2.fromOffset(markSize, markSize)
     HSN.markFrame.Position = UDim2.fromOffset(math.floor(6 * clamped), math.floor((markW - markSize) / 2))
@@ -8535,8 +8412,8 @@ local function relayoutBody()
         if HSN.searchBox then
             HSN.searchBox.Visible = true
         end
-        scroll.Position = UDim2.fromOffset(10, 84)
-        scroll.Size = UDim2.new(1, -18, 1, -84 - 74)
+        scroll.Position = UDim2.fromOffset(10, 132)
+        scroll.Size = UDim2.new(1, -18, 1, -132 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -8781,7 +8658,6 @@ end, function(arg, deltaY)
     local result = y()
     fromOffset = clampMid(savedX + arg, 0, result.X - pillBtn.Size.X.Offset)
     local maxY = result.Y - pillBtn.Size.Y.Offset
-    if sniperHud.Visible then maxY = math.max(0, maxY - 86) end
     pillPosY = clampMid(savedY + deltaY, 0, maxY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
 end, function(arg)
