@@ -465,8 +465,32 @@ HSN.Themes = {
             shineMid = Color3.fromRGB(226, 196, 255),
         },
     },
+    christmas = {
+        colors = {
+            BG = Color3.fromRGB(6, 6, 8),
+            Panel = Color3.fromRGB(18, 18, 23),
+            Panel2 = Color3.fromRGB(28, 28, 35),
+            Panel3 = Color3.fromRGB(40, 40, 50),
+            Accent = Color3.fromRGB(112, 176, 132),
+            Accent2 = Color3.fromRGB(214, 239, 220),
+            Text = Color3.fromRGB(246, 246, 248),
+            Muted = Color3.fromRGB(172, 184, 174),
+            Dim = Color3.fromRGB(124, 142, 130),
+            Green = Color3.fromRGB(84, 222, 136),
+            Red = Color3.fromRGB(236, 84, 84),
+            Edge = Color3.fromRGB(58, 88, 68),
+            OnAccent = Color3.fromRGB(12, 22, 15),
+        },
+        extras = {
+            gradBottom = Color3.fromRGB(210, 228, 214),
+            shineMid = Color3.fromRGB(222, 244, 226),
+        },
+    },
 }
-local ThemeName = "dark"
+local ThemeName = SettingsStore.theme == "christmas" and "christmas" or "dark"
+for key, color in pairs(HSN.Themes[ThemeName].colors) do
+    Palette[key] = color
+end
 local function FormatNumber(arg)
     if arg >= 1000000000000 then
         return string.format("%gT", arg / 1000000000000)
@@ -1300,14 +1324,16 @@ do
         end
         colorIndex = {
         }
-        for key, val in ipairs({
-            "dark",
-        }) do
-            local colors = HSN.Themes[val]
-            for key, val in pairs(colors.colors) do
+        -- Include the original palette plus every named theme so changing back
+        -- and forth can always map a current RGB value to its semantic token.
+        for key, val in pairs(Palette) do
+            colorIndex[colorToString(val)] = "colors:" .. key
+        end
+        for themeName, theme in pairs(HSN.Themes) do
+            for key, val in pairs(theme.colors) do
                 colorIndex[colorToString(val)] = "colors:" .. key
             end
-            for key, val in pairs(colors.extras) do
+            for key, val in pairs(theme.extras) do
                 colorIndex[colorToString(val)] = "extras:" .. key
             end
         end
@@ -3689,11 +3715,22 @@ if brandImages.Logo then
         Name = "BrandWordmark",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, -10, 1, -8),
+        Size = UDim2.fromOffset(112, 44),
         Parent = visible,
     })
 end
--- Keep the game place name separate from the logo so it cannot overlay the artwork.
+NewLabel("HISANNO", {
+    Name = "BrandTitle",
+    AnchorPoint = Vector2.new(0.5, 1),
+    Position = UDim2.new(0.5, 0, 1, -5),
+    Size = UDim2.new(1, -12, 0, 18),
+    Font = Fonts.Bold,
+    TextSize = FontSizes.Caption,
+    TextColor3 = Palette.Text,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Parent = visible,
+})
+-- Keep the game place name and player nickname separate from the logo artwork.
 local label = NewLabel(string.upper(fn()), {
     Name = "PlaceName",
     Position = UDim2.fromOffset(14, 103),
@@ -3705,6 +3742,20 @@ local label = NewLabel(string.upper(fn()), {
     TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = arg,
 })
+local brandNick = NewLabel(LocalPlayer.DisplayName or LocalPlayer.Name or "Player", {
+    Name = "BrandNickname",
+    Position = UDim2.fromOffset(14, 120),
+    Size = UDim2.new(1, -28, 0, 14),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Badge,
+    TextColor3 = Palette.Dim,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = arg,
+})
+track(LocalPlayer:GetPropertyChangedSignal("DisplayName"):Connect(function()
+    brandNick.Text = LocalPlayer.DisplayName or LocalPlayer.Name or "Player"
+end))
 local scroll = New("ScrollingFrame", {
     Name = "Nav",
     BackgroundTransparency = 1,
@@ -4340,7 +4391,7 @@ local addCorner = New("TextLabel", {
     Position = UDim2.new(1, -36, 0, 19),
     Parent = hero.news,
 })
-AddCorner(8, addCorner)
+AddCorner(9, addCorner)
 AddShine(addCorner)
 HSN.pageList = New("ScrollingFrame", {
     Name = "List",
@@ -6394,6 +6445,29 @@ pages["Settings"] = function(arg)
         end
     end
     safe(function()
+        local themeCard, themeHeader = addSection(list, "Theme", "Choose the menu accent palette", 0, 62)
+        local themeButton = New("TextButton", {
+            Name = "ChristmasTheme",
+            Position = UDim2.new(1, -154, 0, 4),
+            Size = UDim2.fromOffset(136, 28),
+            BackgroundColor3 = Palette.Panel3,
+            BorderSizePixel = 0,
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Caption,
+            TextColor3 = Palette.Text,
+            Text = ThemeName == "christmas" and "Christmas ✓" or "Christmas",
+            AutoButtonColor = true,
+            Parent = themeHeader,
+        })
+        AddCorner(14, themeButton)
+        track(themeButton.Activated:Connect(function()
+            local nextTheme = ThemeName == "christmas" and "dark" or "christmas"
+            SetSetting("theme", nextTheme)
+            setTheme(nextTheme)
+            themeButton.Text = nextTheme == "christmas" and "Christmas ✓" or "Christmas"
+        end))
+    end)
+    safe(function()
         local sizeCard, sizeHeader = addSection(list, "Menu Size", "Drag the slider - the window resizes right away", 1, 72)
         local sizeRow = New("Frame", {
             Name = "SizeRow",
@@ -8113,8 +8187,8 @@ local function relayoutBody()
         label.Visible = true
         card.Visible = true
         HSN.dragHint.Visible = false
-        scroll.Position = UDim2.fromOffset(10, 126)
-        scroll.Size = UDim2.new(1, -18, 1, -126 - 74)
+        scroll.Position = UDim2.fromOffset(10, 138)
+        scroll.Size = UDim2.new(1, -18, 1, -138 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
