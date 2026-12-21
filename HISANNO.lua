@@ -4157,7 +4157,7 @@ local function addPill(text, width, accent, order, iconName)
     return lbl, box, stroke, iconImg
 end
 local clockPill = addPill("0:00", 92, false, 1, Config.PillIcons.clock)
-local onlinePill, onlineBox, onlineStroke = addPill("0 on", 82, false, 2)
+local onlinePill, onlineBox, onlineStroke = addPill("0 players", 92, false, 2)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -4205,7 +4205,7 @@ track(HSN.RunService.Heartbeat:Connect(function()
             pcall(function()
                 count = #game:GetService("Players"):GetPlayers()
             end)
-            onlinePill.Text = tostring(count) .. " on"
+            onlinePill.Text = tostring(count) .. (count == 1 and " player" or " players")
         end)
     end
 end))
