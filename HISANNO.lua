@@ -3704,13 +3704,11 @@ local visible = New("Frame", {
     Name = "Logo",
     Position = UDim2.fromOffset(12, 8),
     Size = UDim2.fromOffset(196, 70),
-    BackgroundColor3 = Palette.Panel3,
+    BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ClipsDescendants = true,
     Parent = arg,
 })
-AddCorner(16, visible)
-AddStroke(Palette.Edge, 1, 0.5, visible)
 if brandImages.Logo then
     NewImage(brandImages.Logo, {
         Name = "BrandWordmark",
