@@ -440,8 +440,27 @@ local function SetSetting(arg, value)
     SettingsStore[arg] = value
     SaveSettings()
 end
+local featureSwitchDefaults = {
+    sniper = false, spam_submit = false, fast_redeem = true, log_all = true,
+    auto_fuse = false, auto_taco = false, engine_noise = false,
+    quickbar1 = false, quickbar2 = false, quickbar3 = false,
+    overhead = true, auto_load = false, anti_lag = false, ultra = false,
+    fps_boost = false, fps_unlock = false, free_cam = false,
+    anti_cutscene = true, server_small = false, server_hop = false,
+    server_normal = false, speed_function = false, fly_function = false,
+}
+HSN.featureSwitches = {}
+for key, default in pairs(featureSwitchDefaults) do
+    HSN.featureSwitches[key] = GetBool(key, default)
+end
 local function SetBool(arg, value)
     SetSetting(arg, value and "true" or "false")
+    if HSN.featureSwitches and HSN.featureSwitches[arg] ~= nil then
+        HSN.featureSwitches[arg] = value == true
+        if HSN.updateOnCount then
+            pcall(HSN.updateOnCount)
+        end
+    end
 end
 HSN.Themes = {
     dark = {
@@ -728,11 +747,14 @@ local function fitHeader(arg, reserve)
         end
     end)
 end
-local function NewToggle(parent, defaultOn, callback, options)
+local function NewToggle(parent, defaultOn, callback, options, counterKey)
     if parent and parent.Name == "Header" then
         pcall(fitHeader, parent, 30)
     end
     local flag = defaultOn == true
+    local switchKey = counterKey or ("switch_" .. tostring(parent) .. "_" .. tostring(os.clock()))
+    HSN.featureSwitches[switchKey] = flag
+    if HSN.updateOnCount then pcall(HSN.updateOnCount) end
     local btn = New("TextButton", {
         Text = "",
         AutoButtonColor = false,
@@ -774,6 +796,8 @@ local function NewToggle(parent, defaultOn, callback, options)
     AddCorner(1, check2)
     local function fn(arg, silent)
         flag = arg == true
+        HSN.featureSwitches[switchKey] = flag
+        if HSN.updateOnCount then pcall(HSN.updateOnCount) end
         PlayTween(btn, HSN.quickInfo, {
             BackgroundTransparency = flag and 0 or 1,
         })
@@ -4157,7 +4181,7 @@ local function addPill(text, width, accent, order, iconName)
     return lbl, box, stroke, iconImg
 end
 local clockPill = addPill("0:00", 92, false, 1, Config.PillIcons.clock)
-local onlinePill, onlineBox, onlineStroke = addPill("0 players", 92, false, 2)
+local onlinePill, onlineBox, onlineStroke = addPill("0 ON", 82, false, 2)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -4170,8 +4194,19 @@ local onlineDot = New("Frame", {
 AddCorner(999, onlineDot)
 onlinePill.Position = UDim2.new(0, 8, 0, 0)
 onlinePill.Size = UDim2.new(1, -12, 1, 0)
-onlinePill.TextColor3 = Palette.Green
-onlineStroke.Color = Palette.Green
+local currentOnCount = 0
+HSN.updateOnCount = function()
+    currentOnCount = 0
+    for _, enabled in pairs(HSN.featureSwitches) do
+        if enabled == true then currentOnCount = currentOnCount + 1 end
+    end
+    onlinePill.Text = tostring(currentOnCount) .. " ON"
+    local color = currentOnCount > 0 and Palette.Green or Palette.Dim
+    onlinePill.TextColor3 = color
+    onlineDot.BackgroundColor3 = color
+    onlineStroke.Color = color
+end
+HSN.updateOnCount()
 track(HSN.RunService.Heartbeat:Connect(function()
     local pulse = (math.sin(os.clock() * 3.2) + 1) * 0.5
     pcall(function()
@@ -4180,7 +4215,9 @@ track(HSN.RunService.Heartbeat:Connect(function()
     end)
     pcall(function()
         onlineStroke.Transparency = 0.55 + pulse * 0.35
-        onlineStroke.Color = Palette.Green
+        local color = currentOnCount > 0 and Palette.Green or Palette.Dim
+        onlineStroke.Color = color
+        onlineDot.BackgroundColor3 = color
     end)
 end))
 local fpsFrames, fpsMark = 0, os.clock()
@@ -4201,11 +4238,8 @@ track(HSN.RunService.Heartbeat:Connect(function()
         clockShown = seconds
         pcall(function()
             clockPill.Text = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
-            local count = 0
-            pcall(function()
-                count = #game:GetService("Players"):GetPlayers()
-            end)
-            onlinePill.Text = tostring(count) .. (count == 1 and " player" or " players")
+            -- The adjacent pill is the count of enabled feature switches,
+            -- updated by NewToggle/SetBool rather than player population.
         end)
     end
 end))
@@ -5069,7 +5103,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
-    end)
+    end, nil, "sniper")
     NewLabel("Catches codes AND riddles, math, anagrams and scrambled words. Any spelling works: USSE, UUSEEE, U S E  C O D E, c0de, ridle. Extra letters and separators do not matter.", {
         Position = UDim2.fromOffset(14, 42),
         Size = UDim2.new(1, -28, 0, 30),
@@ -5084,12 +5118,12 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.spam = arg
         SetBool("spam_submit", arg)
         logLine("Spam Submit: " .. (arg and "ON" or "OFF"), Color3.fromRGB(200, 220, 255))
-    end)
+    end, nil, "spam_submit")
     local fastRow = addRow(sniperCard, 112, "Fast Redeem", "Submit after 0.01s instead of 0.1s", 74)
     NewToggle(fastRow, seenCodes.fast, function(arg)
         seenCodes.fast = arg
         SetBool("fast_redeem", arg)
-    end)
+    end, nil, "fast_redeem")
     local limitRow = addRow(sniperCard, 146, "Word Limit", "Words collected before redeeming", 114)
     local limitLabel = NewLabel(tostring(seenCodes.wordLimit), {
         AnchorPoint = Vector2.new(1, 0.5),
@@ -5121,7 +5155,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(logRow, seenCodes.logAll, function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
-    end)
+    end, nil, "log_all")
     -- ===== Auto Fuse Machine =====
     local raritiesPerRow = 4
     local raritiesRows = math.max(1, math.ceil(#rarityList / raritiesPerRow))
@@ -5129,7 +5163,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
-    end)
+    end, nil, "auto_fuse")
     local incomeRow = addRow(fuseCard, 42, "Max Income", "Skip pets above this income (per second)", 112)
     local input = New("TextBox", {
         Text = formatNumber > 0 and string.lower(FormatNumber(formatNumber)) or "0",
@@ -5336,7 +5370,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(tacoHeader, GetBool("auto_taco", defaultOn()), function(arg)
         setTaco(arg)
         SetBool("auto_taco", arg)
-    end)
+    end, nil, "auto_taco")
     NewLabel("Method", {
         Position = UDim2.fromOffset(14, 44),
         Size = UDim2.new(1, -28, 0, 16),
@@ -5512,7 +5546,7 @@ pages["Console"] = function(cnPage)
     end, {
         Position = UDim2.new(1, -104, 0, 19),
         AnchorPoint = Vector2.new(1, 0.5),
-    })
+    }, "engine_noise")
     local box
     if parent and parent.Parent then
         box = parent
@@ -6068,7 +6102,7 @@ end
             r10Boost(on)
         end, {
             ZIndex = 33,
-        })
+        }, "speed_function")
         local sl = New("TextButton", {
             Name = "SpeedSlider",
             Text = "",
@@ -6146,7 +6180,7 @@ end
             r10Fly(on)
         end, {
             ZIndex = 33,
-        })
+        }, "fly_function")
         local hide1 = New("TextButton", {
             Name = "HideQB1",
             Text = "x",
@@ -6352,7 +6386,7 @@ end
             if qB then
                 qB.Visible = on
             end
-        end)
+        end, nil, "quickbar1")
         local rotated, w2h = addSection(wlist, "Quick Bar 2", "Fast Teleport to Craft Machine/Taco Merchant", 2, 62)
         NewToggle(w2h, GetBool("quickbar2", false), function(on)
             SetBool("quickbar2", on)
@@ -6360,13 +6394,13 @@ end
             if visible then
                 visible.Visible = on
             end
-        end)
+        end, nil, "quickbar2")
         local boostCard, w3h = addSection(wlist, "Quick Bar 3", "COMING SOON...", 3, 62)
         NewToggle(w3h, GetBool("quickbar3", false), function(on)
             SetBool("quickbar3", on)
             qBVis[3] = on
             logLine("Quick Bar 3: COMING SOON...", Color3.fromRGB(255, 200, 100))
-        end)
+        end, nil, "quickbar3")
     end
     pcall(function()
         if typeof(getgenv) == "function" then
@@ -6589,7 +6623,7 @@ pages["Settings"] = function(arg)
             if typeof(reapplyTheme) == "function" then
                 pcall(reapplyTheme)
             end
-        end)
+        end, nil, "overhead")
     end)
     safe(function()
         local autoLoad, autoLoadHeader = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
@@ -6598,7 +6632,7 @@ pages["Settings"] = function(arg)
             pcall(function()
                 autoLoadQueue(val)
             end)
-        end)
+        end, nil, "auto_load")
     end)
     safe(function()
         local card = addSection(list, "About", "Settings are saved to HISANNO/settings.txt", 4, 76)
@@ -7485,22 +7519,22 @@ do
         NewToggle(lagRow, GetBool("anti_lag", false), function(arg)
             setAntiLag(arg)
             SetBool("anti_lag", arg)
-        end)
+        end, nil, "anti_lag")
         local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Reduces world visuals and animations; keeps game menus intact", 74)
         NewToggle(ultraRow, GetBool("ultra", false), function(arg)
             getService(arg or GetBool("anti_lag", false), arg)
             SetBool("ultra", arg)
-        end)
+        end, nil, "ultra")
         local boostRow = addRow(perfCard, 110, "FPS Boost", "Reduce render quality and disable post-effects", 74)
         NewToggle(boostRow, GetBool("fps_boost", false), function(arg)
             setFpsBoost(arg)
             SetBool("fps_boost", arg)
-        end)
+        end, nil, "fps_boost")
         local unlockRow = addRow(perfCard, 144, "FPS Unlocker", "Removes the 60 FPS cap (needs executor support)", 74)
         NewToggle(unlockRow, GetBool("fps_unlock", false), function(arg)
             setFpsUnlock(arg)
             SetBool("fps_unlock", arg)
-        end)
+        end, nil, "fps_unlock")
         local cleanRow = addRow(perfCard, 178, "Clean Now", "Run the lag cleanup once", 96)
         local cleanBtn = addBtn(cleanRow, "CLEAN", -12, 58)
         track(cleanBtn.MouseButton1Click:Connect(function()
@@ -7536,7 +7570,7 @@ do
         NewToggle(freeCamHeader, false, function(arg)
             findFirstChildOfClass(arg)
             SetBool("free_cam", arg)
-        end)
+        end, nil, "free_cam")
         NewLabel("WASD + QE to fly, hold right mouse to look around. Shift is slow.", {
             Position = UDim2.fromOffset(14, 44),
             Size = UDim2.new(1, -28, 0, 14),
@@ -7549,7 +7583,7 @@ do
         NewToggle(cutsceneHeader, cutSceneOn, function(acs)
             pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
-        end)
+        end, nil, "anti_cutscene")
         if cutSceneOn then
             task.spawn(function()
                 task.wait(0.4)
@@ -7789,7 +7823,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("small")
         end
-    end)
+    end, nil, "server_small")
     local card, parent = addSection(srvScroll, "Server Hop", "Hop servers to catch codes early.", 2, 62)
     NewToggle(parent, false, function(on)
         srvSave("hop", on)
@@ -7798,7 +7832,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("hop")
         end
-    end)
+    end, nil, "server_hop")
     local serverCard, newToggle = addSection(srvScroll, "Normal Server", "Nearest server, zero delay - first for codes.", 3, 62)
     NewToggle(newToggle, false, function(on)
         srvSave("normal", on)
@@ -7807,7 +7841,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("normal")
         end
-    end)
+    end, nil, "server_normal")
 end
 local function layoutSections(root)
     pcall(function()
