@@ -5599,22 +5599,31 @@ pages["Console"] = function(cnPage)
     logLine("Console ready.", Color3.fromRGB(150, 180, 220))
 end
 local function autoLoadCommand()
-    local base = "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/HISANNO_UI.lua"
+    -- Queue this exact project and the current main script, not the obsolete
+    -- HISANNO_UI.lua URL from the previous repository.
+    local base = "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/main/HISANNO.lua"
     return 'loadstring(game:HttpGet("' .. base .. "?v=" .. tostring(Config.Version) .. '"))()'
+end
+local function getTeleportQueue()
+    local candidates = {}
+    pcall(function() candidates[#candidates + 1] = queue_on_teleport end)
+    pcall(function() candidates[#candidates + 1] = queueonteleport end)
+    pcall(function() candidates[#candidates + 1] = syn and syn.queue_on_teleport end)
+    pcall(function() candidates[#candidates + 1] = fluxus and fluxus.queue_on_teleport end)
+    for _, candidate in ipairs(candidates) do
+        if type(candidate) == "function" then
+            return candidate
+        end
+    end
+    return nil
 end
 local function autoLoadQueue(on, silent)
     local supported = false
-    pcall(function()
-        if typeof(queue_on_teleport) ~= "function" then
-            return 
-        end
-        if on then
-            queue_on_teleport(autoLoadCommand())
-        else
-            queue_on_teleport("")
-        end
-        supported = true
-    end)
+    local queue = getTeleportQueue()
+    if queue then
+        local ok = pcall(queue, on and autoLoadCommand() or "")
+        supported = ok
+    end
     if not silent then
         if not supported then
             toast("Auto Load: this executor has no queue_on_teleport")
@@ -6627,11 +6636,18 @@ pages["Settings"] = function(arg)
     end)
     safe(function()
         local autoLoad, autoLoadHeader = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
-        NewToggle(autoLoadHeader, GetBool("auto_load", false), function(val)
-            SetBool("auto_load", val)
+        local autoLoadSwitch
+        autoLoadSwitch = NewToggle(autoLoadHeader, GetBool("auto_load", false), function(val)
+            local queued = false
             pcall(function()
-                autoLoadQueue(val)
+                queued = autoLoadQueue(val)
             end)
+            if val and not queued then
+                if autoLoadSwitch then autoLoadSwitch.Set(false) end
+                SetBool("auto_load", false)
+            else
+                SetBool("auto_load", val)
+            end
         end, nil, "auto_load")
     end)
     safe(function()
@@ -7623,8 +7639,8 @@ do
             end
         end)
         pcall(function()
-            if GetBool("auto_load", false) then
-                autoLoadQueue(true, true)
+            if GetBool("auto_load", false) and not autoLoadQueue(true, true) then
+                SetBool("auto_load", false)
             end
         end)
         pcall(function()
