@@ -59,8 +59,8 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.33",
-    Build = 13,
+    Version = "2.14.34",
+    Build = 14,
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
@@ -84,8 +84,6 @@ local Config = {
     },
     PillIcons = {
         clock = "pill_clock.png",
-        globe = "pill_globe.png",
-        search = "pill_search.png",
         discord = "pill_discord.png",
         code = "code_sniper_icon.png",
     },
@@ -99,7 +97,7 @@ local Config = {
         ["Windows"] = "nav_windows.png",
         ["Server"] = "nav_server.png",
         ["Console"] = "nav_console.png",
-        ["Settings"] = "nav_settings.png",
+        ["Settings"] = "nav_settings_menu.png",
     },
     FeatureIcons = {
         "feature_sniper.png",
@@ -109,9 +107,14 @@ local Config = {
     },
     News = {
         {
+            Date = "Dec 20, 2026",
+            Title = "Version 2.14.34",
+            Text = "Menu refresh: removed Search and language controls, restored a clear HISANNO + place-name brand lockup, enlarged status pills and navigation icons, and added collapsible sections. Anti Cutscene and ULTRA MODE now preserve unrelated game menus, including AutoDelete; FPS Boost lowers render quality without fullbright."
+        },
+        {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.33",
-            Text = "Bigger brand block and place name, bigger MAIN / TOOLS captions, rounder window. The time pill has a clock icon, the player pill glows green and pulses, EN got a globe and opens a language list (English, Indonesian, Chinese, Russian, Kazakh, Vietnamese - names only, translation comes later). Bigger Search text, bigger Features rows, Discord in the footer and a Discord button on Home that copies it. Fixed: scrolling a page no longer flips random switches.",
+            Text = "Bigger brand block and place name, bigger MAIN / TOOLS captions, rounder window. The time pill has a clock icon, the player pill glows green and pulses, EN got a globe and opened a language list. Bigger Search text, bigger Features rows, Discord in the footer and a Discord button on Home that copies it. Fixed: scrolling a page no longer flips random switches.",
         },
         {
             Date = "Dec 17, 2026",
@@ -3673,7 +3676,7 @@ AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
     Position = UDim2.fromOffset(12, 8),
-    Size = UDim2.fromOffset(196, 96),
+    Size = UDim2.fromOffset(196, 92),
     BackgroundColor3 = Palette.Panel3,
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -3686,20 +3689,22 @@ if brandImages.Logo then
         Name = "BrandWordmark",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.new(1, -10, 1, -10),
-        Parent = visible,
-    })
-else
-    NewLabel("HISANNO", {
-        Size = UDim2.fromScale(1, 1),
-        Font = Fonts.Black,
-        TextSize = FontSizes.H3,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        Size = UDim2.new(1, -10, 1, -8),
         Parent = visible,
     })
 end
--- The supplied wordmark already contains the brand name; no game-name text is overlaid on it.
-local label = { Visible = false }
+-- Keep the game place name separate from the logo so it cannot overlay the artwork.
+local label = NewLabel(string.upper(fn()), {
+    Name = "PlaceName",
+    Position = UDim2.fromOffset(14, 103),
+    Size = UDim2.new(1, -28, 0, 16),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Small,
+    TextColor3 = Palette.Muted,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = arg,
+})
 local scroll = New("ScrollingFrame", {
     Name = "Nav",
     BackgroundTransparency = 1,
@@ -3832,15 +3837,16 @@ for key, val in ipairs(tbl) do
         })
         AddCorner(5, icon)
     else
-        icon = New("Frame", {
-            Name = "FallbackIcon",
-            BackgroundColor3 = Palette.Accent,
-            BorderSizePixel = 0,
-            Size = UDim2.fromOffset(8, 8),
-            Position = UDim2.new(0, 18, 0.5, -4),
+        -- Keep the slot blank rather than replacing a missing image with a fake
+        -- purple square; a retry below loads the actual icon asset if available.
+        icon = NewImage("", {
+            Name = "SectionIconPending",
+            Size = UDim2.fromOffset(23, 23),
+            Position = UDim2.new(0, 12, 0.5, -11),
+            ImageColor3 = Color3.fromRGB(214, 216, 226),
+            Visible = false,
             Parent = btn,
         })
-        AddCorner(4, icon)
     end
     local label = NewLabel(val, {
         Position = UDim2.new(0, labelX, 0, 0),
@@ -3860,6 +3866,21 @@ for key, val in ipairs(tbl) do
         Fallback = false,
         IconId = nil,
     }
+    if not iconImage and iconFile then
+        task.spawn(function()
+            for attempt = 1, 5 do
+                task.wait(0.55)
+                if not btn.Parent or not icon.Parent then return end
+                local image = resolveImage(iconFile, nil)
+                if image then
+                    icon.Image = image
+                    icon.Name = "SectionIcon"
+                    icon.Visible = true
+                    break
+                end
+            end
+        end)
+    end
     track(btn.MouseEnter:Connect(function()
         if pageName ~= pageKey then
             PlayTween(btn, TweenFast, {
@@ -3988,7 +4009,7 @@ local topPills = New("Frame", {
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.new(0, 12, 0.5, -17),
-    Size = UDim2.fromOffset(270, 34),
+    Size = UDim2.fromOffset(190, 34),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -4087,7 +4108,6 @@ local function addPill(text, width, accent, order, iconName)
 end
 local clockPill = addPill("0:00", 92, false, 1, Config.PillIcons.clock)
 local onlinePill, onlineBox, onlineStroke = addPill("0 on", 82, false, 2)
-local langLbl, langBox, langStroke, langIcon = addPill("EN", 78, true, 3, Config.PillIcons.globe)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -4113,107 +4133,6 @@ track(HSN.RunService.Heartbeat:Connect(function()
         onlineStroke.Color = Palette.Green
     end)
 end))
-local langs = {
-    {
-        code = "EN",
-        name = "English",
-    },
-    {
-        code = "ID",
-        name = "Indonesian",
-    },
-    {
-        code = "ZH",
-        name = "Chinese",
-    },
-    {
-        code = "RU",
-        name = "Russian",
-    },
-    {
-        code = "KZ",
-        name = "Kazakh",
-    },
-    {
-        code = "VN",
-        name = "Vietnamese",
-    },
-}
-local langPicked = SettingsStore.lang or "EN"
-local langRows = {
-}
-HSN.langMenu = New("Frame", {
-    Name = "LangMenu",
-    Size = UDim2.fromOffset(178, #langs * 28 + 10),
-    BackgroundColor3 = Palette.Panel2,
-    BackgroundTransparency = 0.02,
-    BorderSizePixel = 0,
-    Visible = false,
-    Parent = frame,
-})
-AddCorner(12, HSN.langMenu)
-AddStroke(Palette.Edge, 1, 0.3, HSN.langMenu)
-for index, item in ipairs(langs) do
-    local row = New("TextButton", {
-        Name = "Lang_" .. item.code,
-        Text = "",
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel3,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(5, 5 + (index - 1) * 28),
-        Size = UDim2.new(1, -10, 0, 26),
-        Parent = HSN.langMenu,
-    })
-    AddCorner(8, row)
-    local text = NewLabel(item.code .. "   " .. item.name, {
-        Position = UDim2.fromOffset(10, 0),
-        Size = UDim2.new(1, -14, 1, 0),
-        TextSize = FontSizes.Small,
-        TextColor3 = Palette.Muted,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Parent = row,
-    })
-    langRows[index] = {
-        Button = row,
-        Text = text,
-        Code = item.code,
-    }
-    track(row.MouseButton1Click:Connect(function()
-        langPicked = item.code
-        SetSetting("lang", item.code)
-        langLbl.Text = item.code
-        for _, other in ipairs(langRows) do
-            other.Text.TextColor3 = other.Code == langPicked and Palette.Accent2 or Palette.Muted
-            other.Button.BackgroundTransparency = other.Code == langPicked and 0.65 or 1
-        end
-        HSN.langMenu.Visible = false
-        toast("Language: " .. item.name .. " (translations coming soon)")
-    end))
-end
-for _, item in ipairs(langRows) do
-    item.Text.TextColor3 = item.Code == langPicked and Palette.Accent2 or Palette.Muted
-    item.Button.BackgroundTransparency = item.Code == langPicked and 0.65 or 1
-end
-langLbl.Text = langPicked
-track(langBox.InputBegan:Connect(function(input)
-    local kind = input.UserInputType
-    if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
-        return
-    end
-    if HSN.langMenu.Visible then
-        HSN.langMenu.Visible = false
-        return
-    end
-    pcall(function()
-        local scaleNow = uiScale or 1
-        local originX = (langBox.AbsolutePosition.X - frame.AbsolutePosition.X) / scaleNow
-        local originY = (langBox.AbsolutePosition.Y - frame.AbsolutePosition.Y) / scaleNow
-        HSN.langMenu.Position = UDim2.fromOffset(math.floor(originX - 52), math.floor(originY + 34))
-    end)
-    HSN.langMenu.Visible = true
-end))
-
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -5819,255 +5738,86 @@ end
             logLine(label .. ": teleport failed", Color3.fromRGB(255, 80, 80))
         end
     end
-    local r10CutConns = {
-    }
-    local function r10Safe(name)
-        local obj = name
-        while obj do
-            local nm = tostring(obj.Name or ""):lower()
-            if nm:find("hisanno", 1, true) then
-                return true
-            end
-            obj = obj.Parent
-        end
-        return false
-    end
-    local r10CutPat = {
-        "cutscene",
-        "cut scene",
-        "cinematic",
-        "camera cut",
-        "introscene",
-        "intro cut",
-        "letterbox",
-        "black bar",
-        "blackbar",
-        "vignette",
-        "curtain",
-        "jumpscare concert",
-        "jumpscareconcert",
-        "jumpscare_concert",
-        "jumpscare-concert",
-        "jumpscare",
-        "concert",
-        "snap",
-    }
-    local function r10KillIn(root)
-        if not root then
-            return 
-        end
-        local all = {
-        }
-        local ok = pcall(function()
-            all[#all + 1] = root
-            for _, val in ipairs(root:GetDescendants()) do
-                all[#all + 1] = val
-            end
-        end)
-        if not ok then
-            return 
-        end
-        local victims = {
-        }
-        for _, val in ipairs(all) do
-            local nm = tostring(val.Name or ""):lower()
-            local hit = false
-            for _, val in ipairs(r10CutPat) do
-                if nm:find(val, 1, true) then
-                    hit = true
-                    break
-                end
-            end
-            if hit and not r10Safe(val) then
-                victims[#victims + 1] = val
-            end
-        end
-        for _, val in ipairs(victims) do
-            pcall(function()
-                -- Never destroy a UI container: it can own unrelated game menus.
-                -- Hide only the matched cutscene widget and let UI state restoration
-                -- bring back other menu elements after the cinematic is interrupted.
-                local screen = val:IsA("ScreenGui") and val or val:FindFirstAncestorWhichIsA("ScreenGui")
-                if screen then
-                    if val:IsA("ScreenGui") then
-                        val.Enabled = false
-                    elseif val:IsA("GuiObject") then
-                        val.Visible = false
-                    else
-                        for _, child in ipairs(val:GetDescendants()) do
-                            if child:IsA("GuiObject") then child.Visible = false end
-                        end
-                    end
-                elseif val:IsDescendantOf(Workspace) then
-                    val:Destroy()
-                end
-            end)
-        end
-    end
-    local function r10Watch(root)
-        if not root then
-            return 
-        end
-        pcall(function()
-            r10CutConns[#r10CutConns + 1] = root.ChildAdded:Connect(function(val)
-                r10KillIn(val)
-            end)
-            r10CutConns[#r10CutConns + 1] = root.DescendantAdded:Connect(function(val)
-                r10KillIn(val)
-            end)
-        end)
-    end
-    local r10SkipWords = {
-        "skip",
-        "continue",
-        "tap to",
-        "click to",
-        "press to",
-    }
-    local r10HideWords = {
-        "letterbox",
-        "black bar",
-        "bar top",
-        "bar bottom",
-        "cinematic",
-        "cutscene",
-        "vignette",
-        "curtain",
-        "overlay",
-        "fade",
-    }
-    local r10Fired = setmetatable({
-    }, {
-        __mode = "k",
-    })
-    local r10NextSweep = 0
-    local r10LastControls = 0
-    local function r10Has(obj, list)
-        local nm = string.lower(tostring(obj.Name or ""))
-        for _, word in ipairs(list) do
-            if string.find(nm, word, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-    local function r10PlayerGui()
-        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        if not pg then
-            pg = LocalPlayer:FindFirstChild("PlayerGui")
-        end
-        return pg
-    end
-    -- Remember the player's current UI visibility before a cinematic starts.
-    -- During the brief camera cut, re-apply only those saved visibility flags;
-    -- the actual cutscene/event overlay remains excluded and can still be hidden.
-    local r10SavedUi = setmetatable({}, { __mode = "k" })
+    -- Anti Cutscene only touches explicitly named scene widgets. It never sweeps,
+    -- clicks, disables, or destroys unrelated game menus.
+    local r10EventGuiConn = nil
     local r10CutsceneUntil = 0
-    local r10NextUiUpdate = 0
-    local function r10CaptureUi()
-        local pg = r10PlayerGui()
+    local r10EventUiSaved = setmetatable({}, { __mode = "k" })
+    local function r10IsSceneWidget(obj)
+        local name = string.lower(tostring(obj.Name or ""))
+        local compact = string.gsub(name, "[^%w]", "")
+        return string.find(compact, "jumpscareconcert", 1, true) ~= nil
+            or string.find(compact, "concertjumpscare", 1, true) ~= nil
+            or compact == "snap" or string.find(compact, "snapevent", 1, true) ~= nil
+            or string.find(compact, "snapcutscene", 1, true) ~= nil
+            or string.find(compact, "cutscene", 1, true) ~= nil
+            or string.find(compact, "cinematic", 1, true) ~= nil
+            or string.find(compact, "letterbox", 1, true) ~= nil
+    end
+    local function r10BlockSceneWidget(obj)
+        if not obj or not r10IsSceneWidget(obj) then return end
+        local parent = obj
+        while parent do
+            if string.find(string.lower(tostring(parent.Name or "")), "hisanno", 1, true) then
+                return
+            end
+            parent = parent.Parent
+        end
+        r10CutsceneUntil = math.max(r10CutsceneUntil, os.clock() + 1.5)
+        pcall(function()
+            if obj:IsA("ScreenGui") then
+                if r10EventUiSaved[obj] == nil then r10EventUiSaved[obj] = { Enabled = obj.Enabled } end
+                obj.Enabled = false
+            elseif obj:IsA("GuiObject") then
+                if r10EventUiSaved[obj] == nil then r10EventUiSaved[obj] = { Visible = obj.Visible } end
+                obj.Visible = false
+            else
+                for _, child in ipairs(obj:GetDescendants()) do
+                    if child:IsA("GuiObject") then
+                        if r10EventUiSaved[child] == nil then r10EventUiSaved[child] = { Visible = child.Visible } end
+                        child.Visible = false
+                    end
+                end
+            end
+        end)
+    end
+    local function r10RestoreSceneWidgets()
+        for obj, state in pairs(r10EventUiSaved) do
+            if obj and obj.Parent then
+                pcall(function()
+                    if state.Enabled ~= nil and obj:IsA("ScreenGui") then
+                        obj.Enabled = state.Enabled
+                    elseif state.Visible ~= nil and obj:IsA("GuiObject") then
+                        obj.Visible = state.Visible
+                    end
+                end)
+            end
+        end
+        r10EventUiSaved = setmetatable({}, { __mode = "k" })
+    end
+    local function r10WatchPlayerUi(on)
+        if r10EventGuiConn then
+            pcall(function() r10EventGuiConn:Disconnect() end)
+            r10EventGuiConn = nil
+        end
+        local pg = LocalPlayer and (LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:FindFirstChild("PlayerGui")) or HSN.playerGui
+        if not on then
+            r10RestoreSceneWidgets()
+            return
+        end
         if not pg then return end
-        local objects = {}
         pcall(function()
-            objects = pg:GetDescendants()
-        end)
-        for _, obj in ipairs(objects) do
-            if not r10Safe(obj) and not r10Has(obj, r10CutPat) then
-                pcall(function()
-                    if obj:IsA("ScreenGui") then
-                        r10SavedUi[obj] = { Enabled = obj.Enabled }
-                    elseif obj:IsA("GuiObject") then
-                        r10SavedUi[obj] = { Visible = obj.Visible }
-                    end
-                end)
-            end
-        end
-    end
-    local function r10RestoreUi()
-        for obj, saved in pairs(r10SavedUi) do
-            if obj and obj.Parent and not r10Safe(obj) and not r10Has(obj, r10CutPat) then
-                pcall(function()
-                    if saved.Enabled ~= nil and obj:IsA("ScreenGui") then
-                        obj.Enabled = saved.Enabled
-                    elseif saved.Visible ~= nil and obj:IsA("GuiObject") then
-                        obj.Visible = saved.Visible
-                    end
-                end)
-            end
-        end
-    end
-    local function r10Sweep()
-        local pg = r10PlayerGui()
-        local roots = {}
-        if pg then roots[#roots + 1] = pg end
-        pcall(function() roots[#roots + 1] = CoreGui end)
-        pcall(function() roots[#roots + 1] = game:GetService("ReplicatedFirst") end)
-        if #roots == 0 then return end
-        local vx, vy = 1280, 720
-        pcall(function()
-            local cam = Workspace.CurrentCamera
-            if cam and cam.ViewportSize.X > 0 then
-                vx, vy = cam.ViewportSize.X, cam.ViewportSize.Y
+            for _, obj in ipairs(pg:GetDescendants()) do
+                r10BlockSceneWidget(obj)
             end
         end)
-        local now = os.clock()
-        for _, root in ipairs(roots) do
-            local screens = {}
-            pcall(function()
-                for _, child in ipairs(root:GetChildren()) do
-                    if child:IsA("ScreenGui") then screens[#screens + 1] = child end
+        r10EventGuiConn = track(pg.DescendantAdded:Connect(function(obj)
+            task.defer(function()
+                if HSN.antiCutRunning then
+                    r10BlockSceneWidget(obj)
                 end
             end)
-            for _, gui in ipairs(screens) do
-                if not r10Safe(gui) then
-                    local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
-                    if cutName then
-                        r10CutsceneUntil = math.max(r10CutsceneUntil, now + 1.5)
-                    end
-                    local objects = {}
-                    pcall(function()
-                        local all = gui:GetDescendants()
-                        for index = 1, math.min(#all, 1200) do objects[index] = all[index] end
-                    end)
-                    for _, obj in ipairs(objects) do
-                        if obj:IsA("TextButton") then
-                            local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
-                            local hit = false
-                            for _, word in ipairs(r10SkipWords) do
-                                if string.find(label, word, 1, true) then hit = true; break end
-                            end
-                            if hit and now - (r10Fired[obj] or 0) > 0.5 then
-                                r10Fired[obj] = now
-                                pcall(function()
-                                    if typeof(firesignal) == "function" then
-                                        firesignal(obj.MouseButton1Down)
-                                        firesignal(obj.MouseButton1Up)
-                                        firesignal(obj.MouseButton1Click)
-                                    elseif typeof(getconnections) == "function" then
-                                        for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
-                                            pcall(function() conn.Fire() end)
-                                        end
-                                    end
-                                end)
-                            end
-                        elseif obj:IsA("GuiObject") then
-                            pcall(function()
-                                local size, position = obj.AbsoluteSize, obj.AbsolutePosition
-                                local color, transparency = obj.BackgroundColor3, obj.BackgroundTransparency
-                                local isDark = color.R < 0.18 and color.G < 0.18 and color.B < 0.18 and transparency < 0.45
-                                local isLetterbox = isDark and size.X >= vx * 0.72 and size.Y >= vy * 0.035
-                                    and size.Y <= vy * 0.24 and (position.Y <= vy * 0.28 or position.Y + size.Y >= vy * 0.72)
-                                local isCutOverlay = cutName or r10Has(obj, r10HideWords)
-                                if (isLetterbox or isCutOverlay) and (size.X >= vx * 0.7 or size.Y >= vy * 0.7) and obj.Visible then
-                                    obj.Visible = false
-                                end
-                            end)
-                        end
-                    end
-                    if cutName then pcall(function() gui.Enabled = false end) end
-                end
-            end
-        end
+        end))
     end
     local function r10Restore()
         local cam = Workspace.CurrentCamera
@@ -6119,79 +5869,32 @@ end
     local function r10CamGuard(on)
         if not on then
             if r10CamConn then
-                pcall(function()
-                    r10CamConn:Disconnect()
-                end)
+                pcall(function() r10CamConn:Disconnect() end)
                 r10CamConn = nil
             end
             return
         end
-        if r10CamConn then
-            return
-        end
-        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function(dt)
-            pcall(function()
-                local cam = Workspace.CurrentCamera
-                if cam and (cam.CameraType == Enum.CameraType.Scriptable or cam.CameraType == Enum.CameraType.Fixed) then
-                    r10CutsceneUntil = math.max(r10CutsceneUntil, os.clock() + 1.5)
-                end
-                local now = os.clock()
-                if now >= r10NextUiUpdate then
-                    r10NextUiUpdate = now + 0.12
-                    if now < r10CutsceneUntil then
-                        r10RestoreUi()
-                    else
-                        r10CaptureUi()
-                    end
-                end
-                if not GetBool("free_cam", false) then
-                    r10Restore()
-                end
-                r10Controls()
-            end)
-            r10NextSweep = r10NextSweep - (dt or 0.016)
-            if r10NextSweep <= 0 then
-                r10NextSweep = 0.2
-                pcall(r10Sweep)
-                pcall(r10KillCutGuis)
+        if r10CamConn then return end
+        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function()
+            if not HSN.antiCutRunning or GetBool("free_cam", false) then return end
+            if os.clock() <= r10CutsceneUntil then
+                pcall(r10Restore)
+                pcall(r10Controls)
             end
         end))
     end
     local function r10AntiCut(on)
-        HSN.antiCutRunning = on and true or false
+        HSN.antiCutRunning = on == true
         if on then
-            pcall(r10CaptureUi)
+            r10WatchPlayerUi(true)
             r10CamGuard(true)
-            if #r10CutConns == 0 then
-                local pg = waitForChild()
-                r10KillIn(pg)
-                r10Watch(pg)
-                pcall(function()
-                    r10KillIn(CoreGui)
-                    r10Watch(CoreGui)
-                end)
-                pcall(function()
-                    local rf = game:GetService("ReplicatedFirst")
-                    r10KillIn(rf)
-                    r10Watch(rf)
-                end)
-                pcall(function()
-                    r10KillIn(Workspace)
-                    r10Watch(Workspace)
-                end)
+            if r10CutsceneUntil > 0 then
+                pcall(r10Restore)
             end
-            pcall(r10Restore)
-            pcall(r10Sweep)
-            logLine("Anti Cutscene: ON", Color3.fromRGB(100, 255, 150))
+            logLine("Anti Cutscene: ON - scene UI only; game menus preserved.", Color3.fromRGB(100, 255, 150))
         else
             r10CamGuard(false)
-            for _, val in ipairs(r10CutConns) do
-                pcall(function()
-                    val:Disconnect()
-                end)
-            end
-            r10CutConns = {
-            }
+            r10WatchPlayerUi(false)
             logLine("Anti Cutscene: OFF", Color3.fromRGB(255, 200, 100))
         end
     end
@@ -6632,7 +6335,7 @@ end
                 end,
                 find = r10Find,
                 antiCutOn = function()
-                    return #r10CutConns > 0
+                    return HSN.antiCutRunning == true
                 end,
                 cutNames = function()
                     local out = {
@@ -6915,8 +6618,6 @@ do
         ShirtGraphic = true,
         BlockMesh = true,
         CylinderMesh = true,
-        BillboardGui = true,
-        SurfaceGui = true,
         SelectionBox = true,
         SelectionSphere = true,
         Clouds = true,
@@ -6956,32 +6657,26 @@ do
     end
     local function isProtectedGameGui(obj)
         while obj do
+            -- ULTRA may simplify world visuals, but never strip GUI trees; doing
+            -- so made in-game menus invisible or unusable. This includes Settings,
+            -- AutoRoll, and AutoDelete without changing any of their behavior.
+            if obj:IsA("ScreenGui") or obj:IsA("SurfaceGui") or obj:IsA("BillboardGui") then
+                return true
+            end
             local name = string.lower(obj.Name)
             local compactName = string.gsub(name, "[^%w]", "")
-            if string.find(name, "settings", 1, true) or string.find(compactName, "autoroll", 1, true) then
+            if string.find(name, "settings", 1, true)
+                or string.find(compactName, "autoroll", 1, true)
+                or string.find(compactName, "autodelete", 1, true) then
                 return true
             end
             obj = obj.Parent
         end
         return false
     end
-    local function hasRollAncestor(obj)
-        local node = obj
-        while node do
-            if string.find(string.lower(node.Name), "roll", 1, true) then
-                return true
-            end
-            node = node.Parent
-        end
-        return false
-    end
     local function sanitizeUltraGui(obj)
         if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) or isDiceMenuObject(obj) or isProtectedGameGui(obj) then return end
         if not parts then return end
-        if hasRollAncestor(obj) and (obj:IsA("GuiObject") or obj:IsA("ScreenGui")) then
-            pcall(function() obj:Destroy() end)
-            return
-        end
         if obj:IsA("UIGradient") then
             local saved = parts.gui[obj] or {}
             if saved.Enabled == nil then saved.Enabled = obj.Enabled end
@@ -7061,7 +6756,7 @@ do
         pcall(function()
             for key, val in ipairs(Workspace:GetDescendants()) do
                 if val.Name ~= "HisannoOverhead" then
-                    if activeMap[val.ClassName] then
+                    if activeMap[val.ClassName] and not (useUltra and isProtectedGameGui(val)) then
                         pcall(function()
                             val:Destroy()
                         end)
@@ -7128,7 +6823,7 @@ do
                 end)
             end
             for key, val in ipairs(game:GetService("Lighting"):GetDescendants()) do
-                if activeMap[val.ClassName] then
+                if activeMap[val.ClassName] and not (useUltra and isProtectedGameGui(val)) then
                     pcall(function()
                         val:Destroy()
                     end)
@@ -7191,7 +6886,8 @@ do
                                 stopAnimator(arg)
                             elseif ultraMode and (arg:IsA("UIGradient") or arg:IsA("UIScale") or arg:IsA("GuiObject")) then
                                 sanitizeUltraGui(arg)
-                            elseif (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
+                            elseif ((ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]))
+                                and not (ultraMode and isProtectedGameGui(arg)) then
                                 arg:Destroy()
                             elseif parts and arg:IsA("BasePart") then
                                 pcall(function()
@@ -7227,7 +6923,8 @@ do
                 lightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(arg)
                     task.defer(function()
                         pcall(function()
-                            if (ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]) then
+                            if ((ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]))
+                                and not (ultraMode and isProtectedGameGui(arg)) then
                                 arg:Destroy()
                             end
                         end)
@@ -7331,13 +7028,10 @@ do
         end
     end
     local function setFpsBoost(arg)
-        local result = game:GetService("Lighting")
+        local lighting = game:GetService("Lighting")
         if arg then
-            if quality then
-                return 
-            end
-            quality = {
-            }
+            if quality then return end
+            quality = { effects = setmetatable({}, { __mode = "k" }) }
             pcall(function()
                 quality.quality = settings().Rendering.QualityLevel
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
@@ -7347,67 +7041,46 @@ do
                 settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level01
             end)
             pcall(function()
-                quality.shadows = result.GlobalShadows
-                result.GlobalShadows = false
-                quality.brightness = result.Brightness
-                result.Brightness = 3
-                quality.fogEnd = result.FogEnd
-                result.FogEnd = 100000
-                quality.ambient = result.Ambient
-                result.Ambient = Color3.fromRGB(255, 255, 255)
-                quality.outdoor = result.OutdoorAmbient
-                result.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
-                quality.clockTime = result.ClockTime
-                result.ClockTime = 12
-                quality.envDiffuse = result.EnvironmentDiffuseScale
-                result.EnvironmentDiffuseScale = 0
-                quality.envSpecular = result.EnvironmentSpecularScale
-                result.EnvironmentSpecularScale = 0
+                quality.shadows = lighting.GlobalShadows
+                lighting.GlobalShadows = false
             end)
-            pcall(function()
-                for key, val in ipairs(result:GetDescendants()) do
-                    if val:IsA("PostEffect") or val:IsA("Sky") or val:IsA("Atmosphere") or val:IsA("Clouds") then
-                        val:Destroy()
-                    end
+            -- Disable expensive post-processing temporarily; never destroy effects
+            -- or force fullbright, and restore each effect to its prior state.
+            local function disablePostEffect(effect)
+                if not quality or not effect or not effect:IsA("PostEffect") then return end
+                if quality.effects[effect] == nil then
+                    quality.effects[effect] = effect.Enabled
                 end
-            end)
-            logLine("FPS Boost applied - graphics lowered (Fullbright / Low Graphics).", Color3.fromRGB(100, 255, 150))
-        else
-            if not quality then
-                return 
+                effect.Enabled = false
             end
             pcall(function()
-                settings().Rendering.QualityLevel = quality.quality or Enum.QualityLevel.Automatic
-                settings().Rendering.MeshPartDetailLevel = quality.meshDetail or Enum.MeshPartDetailLevel.Automatic
+                for _, effect in ipairs(lighting:GetDescendants()) do
+                    disablePostEffect(effect)
+                end
             end)
+            quality.effectConn = track(lighting.DescendantAdded:Connect(function(effect)
+                task.defer(function()
+                    if quality then pcall(disablePostEffect, effect) end
+                end)
+            end))
+            logLine("FPS Boost on - rendering quality and shadows reduced.", Color3.fromRGB(100, 255, 150))
+        else
+            if not quality then return end
+            if quality.effectConn then
+                pcall(function() quality.effectConn:Disconnect() end)
+            end
             pcall(function()
-                if quality.shadows ~= nil then
-                    result.GlobalShadows = quality.shadows
-                end
-                if quality.brightness then
-                    result.Brightness = quality.brightness
-                end
-                if quality.fogEnd then
-                    result.FogEnd = quality.fogEnd
-                end
-                if quality.ambient then
-                    result.Ambient = quality.ambient
-                end
-                if quality.outdoor then
-                    result.OutdoorAmbient = quality.outdoor
-                end
-                if quality.clockTime then
-                    result.ClockTime = quality.clockTime
-                end
-                if quality.envDiffuse then
-                    result.EnvironmentDiffuseScale = quality.envDiffuse
-                end
-                if quality.envSpecular then
-                    result.EnvironmentSpecularScale = quality.envSpecular
-                end
+                if quality.quality ~= nil then settings().Rendering.QualityLevel = quality.quality end
+                if quality.meshDetail ~= nil then settings().Rendering.MeshPartDetailLevel = quality.meshDetail end
+                if quality.shadows ~= nil then lighting.GlobalShadows = quality.shadows end
             end)
+            for effect, enabled in pairs(quality.effects or {}) do
+                if effect and effect.Parent then
+                    pcall(function() effect.Enabled = enabled end)
+                end
+            end
             quality = nil
-            logLine("FPS Boost off - graphics restored.", Color3.fromRGB(200, 220, 255))
+            logLine("FPS Boost off - previous graphics restored.", Color3.fromRGB(200, 220, 255))
         end
     end
     local function setFpsUnlock(arg)
@@ -7737,12 +7410,12 @@ do
             setAntiLag(arg)
             SetBool("anti_lag", arg)
         end)
-        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Grays parts, blanks game GUI images and stops model animations", 74)
+        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Reduces world visuals and animations; keeps game menus intact", 74)
         NewToggle(ultraRow, GetBool("ultra", false), function(arg)
             getService(arg or GetBool("anti_lag", false), arg)
             SetBool("ultra", arg)
         end)
-        local boostRow = addRow(perfCard, 110, "FPS Boost", "Lower graphics quality and fullbright for more FPS", 74)
+        local boostRow = addRow(perfCard, 110, "FPS Boost", "Reduce render quality and disable post-effects", 74)
         NewToggle(boostRow, GetBool("fps_boost", false), function(arg)
             setFpsBoost(arg)
             SetBool("fps_boost", arg)
@@ -8440,8 +8113,8 @@ local function relayoutBody()
         label.Visible = true
         card.Visible = true
         HSN.dragHint.Visible = false
-        scroll.Position = UDim2.fromOffset(10, 116)
-        scroll.Size = UDim2.new(1, -18, 1, -116 - 74)
+        scroll.Position = UDim2.fromOffset(10, 126)
+        scroll.Size = UDim2.new(1, -18, 1, -126 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -8621,9 +8294,6 @@ gotoPage = function(arg)
         setNavActive(key, key == arg)
     end
     local visible = HSN.home[arg]
-    if visible and HSN.applySearch then
-        pcall(HSN.applySearch, HSN.searchQuery or "")
-    end
     if visible then
         -- Show immediately so the main menu never collapses to an empty shell
         -- while the deferred size/scroll recalculation runs.
