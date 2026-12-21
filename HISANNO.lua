@@ -3741,7 +3741,7 @@ local arg = New("Frame", {
     Parent = frame,
 })
 AddGradient(arg)
-AddCorner(17, arg)
+AddCorner(15, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
@@ -3751,15 +3751,18 @@ local visible = New("Frame", {
     BorderSizePixel = 0,
     Parent = arg,
 })
-AddCorner(15, visible)
+AddCorner(13, visible)
 AddStroke(Palette.Edge, 1, 0.5, visible)
 if brandImages.Logo then
-    NewImage(brandImages.Logo, {
+    local logoImage = NewImage(brandImages.Logo, {
+        Name = "BrandLogoImage",
         AnchorPoint = Vector2.new(0.5, 0.5),
         Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(0.78, 0.78),
+        Size = UDim2.new(1, -8, 1, -14),
         Parent = visible,
     })
+    -- Keep the supplied wide logo proportional and soften its sharp edges.
+    AddCorner(7, logoImage)
 else
     NewLabel("H", {
         Size = UDim2.fromScale(1, 1),
@@ -3916,11 +3919,12 @@ for key, val in ipairs(tbl) do
     if iconImage then
         icon = NewImage(iconImage, {
             Name = "SectionIcon",
-            Size = UDim2.fromOffset(19, 19),
-            Position = UDim2.new(0, 13, 0.5, -9),
+            Size = UDim2.fromOffset(20, 20),
+            Position = UDim2.new(0, 13, 0.5, -10),
             ImageColor3 = Color3.fromRGB(214, 216, 226),
             Parent = btn,
         })
+        AddCorner(5, icon)
     else
         icon = New("Frame", {
             Name = "FallbackIcon",
@@ -4646,12 +4650,14 @@ hero.avatar = New("Frame", {
     ClipsDescendants = true,
     Parent = hero.profile,
 })
-AddCorner(12, hero.avatar)
+AddCorner(16, hero.avatar)
 if brandImages.Avatar then
-    NewImage(brandImages.Avatar, {
+    local avatarImage = NewImage(brandImages.Avatar, {
+        Name = "RoundedBrandAvatar",
         Size = UDim2.fromScale(1, 1),
         Parent = hero.avatar,
     })
+    AddCorner(16, avatarImage)
 else
     local addStroke = New("Frame", {
         Size = UDim2.fromScale(1, 1),
