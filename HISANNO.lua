@@ -59,43 +59,62 @@ task.spawn(function()
     end
 end)
 local Config = {
-    Version = "2.14.33",
-    Build = 13,
+    Version = "2.14.34",
+    Build = 14,
     Plan = "Free",
     ToggleKey = Enum.KeyCode.RightShift,
     PlaceName = nil,
     Discord = "discord.gg/qDYTj6ykD",
     GitHub = "github.com/SterlingEngine/HISANNO",
     ImageSource = "github",
+    UserBannerRawBase = "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/arena/c4a1e2a5-hisannov1/assets/",
     GithubRawBases = {
+        "https://raw.githubusercontent.com/SterlingEngine/HISANNOV1/arena/c4a1e2a5-hisannov1/assets/",
         "https://cdn.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
         "https://fastly.jsdelivr.net/gh/SterlingEngine/HISANNO@fd8f90192c9895d5f3b2ee15377e23d5e5b3d082/assets/",
         "https://raw.githubusercontent.com/SterlingEngine/HISANNO/arena/d3cb358e-hisanno/assets/",
         "https://raw.githubusercontent.com/SterlingEngine/HISANNO/main/assets/",
     },
     ImageFiles = {
-        Logo = "logo_v2.png",
-        Banner = "banner.png",
-        Avatar = "avatar_v3.png",
-        Mark = "h_mark.png",
+        Logo = "HISANNO_wordmark_transparent.png",
+        Banner = "HISANNO_banner_hero.png",
+        Avatar = "HISANNO_avatar_transparent.png",
+        Mark = "HISANNO_avatar_transparent.png",
+        MenuBackground = "sidebar_chibi_hd.png",
+    },
+    PillIcons = {
+        clock = "pill_clock.png",
+        discord = "pill_discord.png",
+        code = "code_sniper_icon.png",
     },
     LogoImage = "rbxassetid://107134074743039",
     BannerImage = "rbxassetid://88496977106953",
     AvatarImage = "rbxassetid://78769200177578",
     NavIcons = {
-        ["Home"] = "icon_home.png",
-        ["Admin Abuse"] = "icon_shield.png",
-        ["Misc"] = "icon_layers.png",
-        ["Windows"] = "icon_windows.png",
-        ["Server"] = "icon_server.png",
-        ["Console"] = "icon_console.png",
-        ["Settings"] = "icon_gear.png",
+        ["Home"] = "nav_home.png",
+        ["Admin Abuse"] = "nav_admin.png",
+        ["Misc"] = "nav_misc.png",
+        ["Windows"] = "nav_windows.png",
+        ["Server"] = "nav_server.png",
+        ["Console"] = "nav_console.png",
+        ["Settings"] = "nav_settings_menu.png",
+    },
+    FeatureIcons = {
+        "feature_sniper.png",
+        "feature_tools.png",
+        "feature_performance.png",
+        "feature_devices.png",
     },
     News = {
         {
+            Date = "Dec 20, 2026",
+            Title = "Version 2.14.34",
+            Text = "Menu refresh: removed Search and language controls, restored a clear HISANNO + place-name brand lockup, enlarged status pills and navigation icons, and added collapsible sections. Anti Cutscene and ULTRA MODE now preserve unrelated game menus, including AutoDelete; FPS Boost lowers render quality without fullbright."
+        },
+        {
             Date = "Dec 17, 2026",
             Title = "Version 2.14.33",
-            Text = "Bigger brand block and place name, bigger MAIN / TOOLS captions, rounder window. The time pill has a clock icon, the player pill glows green and pulses, EN got a globe and opens a language list (English, Indonesian, Chinese, Russian, Kazakh, Vietnamese - names only, translation comes later). Bigger Search text, bigger Features rows, Discord in the footer and a Discord button on Home that copies it. Fixed: scrolling a page no longer flips random switches.",
+            Text = "Bigger brand block and place name, bigger MAIN / TOOLS captions, rounder window. The time pill has a clock icon, the player pill glows green and pulses, EN got a globe and opened a language list. Bigger Search text, bigger Features rows, Discord in the footer and a Discord button on Home that copies it. Fixed: scrolling a page no longer flips random switches.",
         },
         {
             Date = "Dec 17, 2026",
@@ -319,9 +338,9 @@ local tbl = {
     "Admin Abuse",
     "Misc",
     "Windows",
+    "Settings",
     "Server",
     "Console",
-    "Settings",
 }
 local Palette = {
     BG = Color3.fromRGB(14, 15, 20),
@@ -421,8 +440,27 @@ local function SetSetting(arg, value)
     SettingsStore[arg] = value
     SaveSettings()
 end
+local featureSwitchDefaults = {
+    sniper = false, spam_submit = false, fast_redeem = true, log_all = true,
+    auto_fuse = false, auto_taco = false, engine_noise = false,
+    quickbar1 = false, quickbar2 = false, quickbar3 = false,
+    overhead = true, auto_load = false, anti_lag = false, ultra = false,
+    fps_boost = false, fps_unlock = false, free_cam = false,
+    anti_cutscene = true, server_small = false, server_hop = false,
+    server_normal = false, speed_function = false, fly_function = false,
+}
+HSN.featureSwitches = {}
+for key, default in pairs(featureSwitchDefaults) do
+    HSN.featureSwitches[key] = GetBool(key, default)
+end
 local function SetBool(arg, value)
     SetSetting(arg, value and "true" or "false")
+    if HSN.featureSwitches and HSN.featureSwitches[arg] ~= nil then
+        HSN.featureSwitches[arg] = value == true
+        if HSN.updateOnCount then
+            pcall(HSN.updateOnCount)
+        end
+    end
 end
 HSN.Themes = {
     dark = {
@@ -446,8 +484,32 @@ HSN.Themes = {
             shineMid = Color3.fromRGB(226, 196, 255),
         },
     },
+    christmas = {
+        colors = {
+            BG = Color3.fromRGB(6, 6, 8),
+            Panel = Color3.fromRGB(18, 18, 23),
+            Panel2 = Color3.fromRGB(28, 28, 35),
+            Panel3 = Color3.fromRGB(40, 40, 50),
+            Accent = Color3.fromRGB(112, 176, 132),
+            Accent2 = Color3.fromRGB(214, 239, 220),
+            Text = Color3.fromRGB(246, 246, 248),
+            Muted = Color3.fromRGB(172, 174, 184),
+            Dim = Color3.fromRGB(124, 126, 136),
+            Green = Color3.fromRGB(84, 222, 136),
+            Red = Color3.fromRGB(236, 84, 84),
+            Edge = Color3.fromRGB(58, 88, 68),
+            OnAccent = Color3.fromRGB(14, 12, 20),
+        },
+        extras = {
+            gradBottom = Color3.fromRGB(214, 214, 226),
+            shineMid = Color3.fromRGB(222, 244, 226),
+        },
+    },
 }
-local ThemeName = "dark"
+local ThemeName = SettingsStore.theme == "christmas" and "christmas" or "dark"
+for key, color in pairs(HSN.Themes[ThemeName].colors) do
+    Palette[key] = color
+end
 local function FormatNumber(arg)
     if arg >= 1000000000000 then
         return string.format("%gT", arg / 1000000000000)
@@ -585,6 +647,7 @@ end
 local function NewCard(props, radius)
     local tbl = {
         BackgroundColor3 = Palette.Panel,
+        BackgroundTransparency = 0.08,
         BorderSizePixel = 0,
     }
     for key, val in pairs(props or {
@@ -638,8 +701,23 @@ local function AddShine(arg)
         end)
     end
 end
+local function AddTextShine(label)
+    local gradient = New("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Palette.Accent),
+            ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 255, 255)),
+            ColorSequenceKeypoint.new(1, Palette.Accent),
+        }),
+        Offset = Vector2.new(-1, 0),
+        Parent = label,
+    })
+    local tween = PlayTween(gradient, HSN.tweenInfo, { Offset = Vector2.new(1, 0) })
+    tweens[#tweens + 1] = { tween }
+    if not GetBool("shine", true) then pcall(function() tween:Pause() end) end
+end
 local trackOn = {
-    TrackOn = Color3.fromRGB(138, 92, 246),
+    TrackOn = ThemeName == "christmas" and HSN.Themes.christmas.colors.Accent or Color3.fromRGB(138, 92, 246),
     TrackOff = Color3.fromRGB(40, 40, 46),
     MoonOn = Color3.fromRGB(255, 255, 255),
     MoonOff = Color3.fromRGB(150, 150, 158),
@@ -669,11 +747,14 @@ local function fitHeader(arg, reserve)
         end
     end)
 end
-local function NewToggle(parent, defaultOn, callback, options)
+local function NewToggle(parent, defaultOn, callback, options, counterKey)
     if parent and parent.Name == "Header" then
         pcall(fitHeader, parent, 30)
     end
     local flag = defaultOn == true
+    local switchKey = counterKey or ("switch_" .. tostring(parent) .. "_" .. tostring(os.clock()))
+    HSN.featureSwitches[switchKey] = flag
+    if HSN.updateOnCount then pcall(HSN.updateOnCount) end
     local btn = New("TextButton", {
         Text = "",
         AutoButtonColor = false,
@@ -715,6 +796,8 @@ local function NewToggle(parent, defaultOn, callback, options)
     AddCorner(1, check2)
     local function fn(arg, silent)
         flag = arg == true
+        HSN.featureSwitches[switchKey] = flag
+        if HSN.updateOnCount then pcall(HSN.updateOnCount) end
         PlayTween(btn, HSN.quickInfo, {
             BackgroundTransparency = flag and 0 or 1,
         })
@@ -768,29 +851,42 @@ end
 local netFails = 0
 local imgWait = 2.5
 local function httpGet(arg)
-    if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or typeof(getcustomasset) ~= "function" then
+    local assetLoader = nil
+    if typeof(getcustomasset) == "function" then
+        assetLoader = getcustomasset
+    elseif typeof(getsynasset) == "function" then
+        assetLoader = getsynasset
+    end
+    if typeof(writefile) ~= "function" or typeof(isfile) ~= "function" or not assetLoader then
         return nil
     end
+    -- Keep the original HISANNO/ asset cache layout so images remain grouped
+    -- in the dedicated folder across executor sessions.
     local str = "HISANNO/" .. arg
     local cached = nil
     pcall(function()
         if isfile(str) then
-            cached = getcustomasset(str)
+            cached = assetLoader(str)
         end
     end)
     if typeof(cached) == "string" and cached ~= "" then
         return cached
     end
-    if netFails >= 4 then
-        return nil
-    end
+    -- Do not let failures for unrelated images suppress later assets (for
+    -- example the Settings icon). Each image gets its own request/retry path.
     local body, done = nil, false
+    local waitLimit = imgWait
+    local imageBases = Config.GithubRawBases
+    if arg == Config.ImageFiles.Banner and Config.UserBannerRawBase then
+        imageBases = { Config.UserBannerRawBase }
+    end
     task.spawn(function()
-        for key, baseUrl in ipairs(Config.GithubRawBases) do
+        for key, baseUrl in ipairs(imageBases) do
             local ok, err = pcall(function()
                 return game:HttpGet(baseUrl .. arg)
             end)
-            if ok and typeof(err) == "string" and #err > 512 then
+            -- Small valid PNG UI icons can be well under 512 bytes.
+            if ok and typeof(err) == "string" and #err > 64 then
                 local b1, b2 = string.byte(err, 1), string.byte(err, 2)
                 local isPng = b1 == 137 and b2 == 80
                 local isJpeg = b1 == 255 and b2 == 216
@@ -804,7 +900,7 @@ local function httpGet(arg)
         done = true
     end)
     local waited = 0
-    while not done and waited < imgWait do
+    while not done and waited < waitLimit do
         task.wait(0.1)
         waited = waited + 0.1
     end
@@ -817,8 +913,16 @@ local function httpGet(arg)
     netFails = 0
     local saved = false
     pcall(function()
-        if typeof(makefolder) == "function" and typeof(isfolder) == "function" and not isfolder("HISANNO") then
-            makefolder("HISANNO")
+        if typeof(makefolder) == "function" then
+            local folderExists = false
+            if typeof(isfolder) == "function" then
+                pcall(function()
+                    folderExists = isfolder("HISANNO")
+                end)
+            end
+            if not folderExists then
+                pcall(makefolder, "HISANNO")
+            end
         end
         writefile(str, body)
         saved = true
@@ -828,7 +932,7 @@ local function httpGet(arg)
     end
     local asset = nil
     pcall(function()
-        asset = getcustomasset(str)
+        asset = assetLoader(str)
     end)
     if typeof(asset) == "string" and asset ~= "" then
         return asset
@@ -836,7 +940,23 @@ local function httpGet(arg)
     return nil
 end
 local function resolveImage(arg, isAssetId)
-    if Config.ImageSource == "github" and arg then
+    -- Fetch only the user's confirmed Drive artwork, now bundled in this repo.
+    -- Never fall through to the unrelated legacy artwork bundle.
+    local isConfirmedBrandAsset = arg == Config.ImageFiles.Logo
+        or arg == Config.ImageFiles.Banner
+        or arg == Config.ImageFiles.Avatar
+        or arg == Config.ImageFiles.Mark
+        or arg == Config.ImageFiles.MenuBackground
+    for _, iconFile in pairs(Config.NavIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
+    for _, iconFile in ipairs(Config.FeatureIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
+    for _, iconFile in pairs(Config.PillIcons or {}) do
+        if arg == iconFile then isConfirmedBrandAsset = true end
+    end
+    if Config.ImageSource == "github" and isConfirmedBrandAsset then
         local result = httpGet(arg)
         if result then
             return result
@@ -849,10 +969,11 @@ local function resolveImage(arg, isAssetId)
 end
 tween = resolveImage
 do
-    local pl, pn = {
-    }, 0
+    local pl, pn = {}, 0
+    local addedAssets = {}
     local function add(val)
-        if typeof(val) == "string" and val ~= "" then
+        if typeof(val) == "string" and val ~= "" and not addedAssets[val] then
+            addedAssets[val] = true
             pl[#pl + 1] = val
         end
     end
@@ -860,25 +981,15 @@ do
         "Logo",
         "Avatar",
         "Mark",
+        "MenuBackground",
     }) do
         add(Config.ImageFiles[k])
     end
-    for _, val in ipairs({
-        "banner_admin.jpg",
-        "banner_server.jpg",
-        "banner_ai.jpg",
-        "banner_settings.jpg",
-        "banner_frost.jpg",
-    }) do
-        add(val)
-    end
-    if Config.NavIcons then
-        for _, val in pairs(Config.NavIcons) do
-            add(val)
-        end
-    end
-    add("menu_bg.jpg")
+    for _, iconFile in pairs(Config.PillIcons or {}) do add(iconFile) end
+    -- Prefetch the confirmed brand assets and generated section/feature icons.
     add(Config.ImageFiles.Banner)
+    for _, iconFile in pairs(Config.NavIcons or {}) do add(iconFile) end
+    for _, iconFile in ipairs(Config.FeatureIcons or {}) do add(iconFile) end
     local nextIndex = 0
     local function worker()
         while true do
@@ -902,6 +1013,7 @@ end
 imgWait = 0.7
 local brandImages = {
     Logo = resolveImage(Config.ImageFiles.Logo, Config.LogoImage),
+    -- This is the banner supplied by the user in Google Drive.
     Banner = resolveImage(Config.ImageFiles.Banner, nil),
     Avatar = resolveImage(Config.ImageFiles.Avatar, Config.AvatarImage),
     Mark = resolveImage(Config.ImageFiles.Mark, nil),
@@ -1032,6 +1144,7 @@ absoluteSize = New("ScreenGui", {
     Parent = HSN.playerGui,
 })
 stage("screen")
+-- Code Sniper keeps collection and redemption state internally; no secondary HUD is created.
 local insert = {
 }
 local function track(arg)
@@ -1236,14 +1349,16 @@ do
         end
         colorIndex = {
         }
-        for key, val in ipairs({
-            "dark",
-        }) do
-            local colors = HSN.Themes[val]
-            for key, val in pairs(colors.colors) do
+        -- Include the original palette plus every named theme so changing back
+        -- and forth can always map a current RGB value to its semantic token.
+        for key, val in pairs(Palette) do
+            colorIndex[colorToString(val)] = "colors:" .. key
+        end
+        for themeName, theme in pairs(HSN.Themes) do
+            for key, val in pairs(theme.colors) do
                 colorIndex[colorToString(val)] = "colors:" .. key
             end
-            for key, val in pairs(colors.extras) do
+            for key, val in pairs(theme.extras) do
                 colorIndex[colorToString(val)] = "extras:" .. key
             end
         end
@@ -1357,6 +1472,7 @@ do
         for key, val in pairs(colors) do
             Palette[key] = val
         end
+        trackOn.TrackOn = colors.Accent
         getDescendants(absoluteSize, arg)
         if root and root.root then
             getDescendants(root.root, arg)
@@ -1398,6 +1514,8 @@ do
         awaiting = false,
         awaitingAnswer = false,
         lastCode = "",
+        sniperStatus = "READY",
+        lastSteps = {},
         pending = {
         },
         seenCodes = {
@@ -2012,6 +2130,18 @@ do
         },
     }
 
+    local function refreshSniperHud(status)
+        if status then
+            seenCodes.sniperStatus = status
+        end
+    end
+    local function setSniperResult(success, detail)
+        seenCodes.sniperStatus = success and "SUCCESS" or "FAILED"
+        if detail and detail ~= "" then
+            seenCodes.sniperStatus = seenCodes.sniperStatus .. " · " .. tostring(detail)
+        end
+        refreshSniperHud()
+    end
     local triggerHomoglyphs = {
         ["0"] = "o",
         ["1"] = "l",
@@ -2115,7 +2245,7 @@ do
     end
     local function scanCollapsed(lowered, target)
         local targetLength = #target
-        for start = 1, #lowered do
+        for start = 1, 1 do
             if string.sub(lowered, start, start) == string.sub(target, 1, 1) then
                 local previous = string.sub(lowered, start - 1, start - 1)
                 if not string.match(previous, "%a") then
@@ -2176,30 +2306,32 @@ do
         return false
     end
     function MatchTrigger(text)
-        local lowered = string.lower(tostring(text or ""))
+        local original = string.lower(tostring(text or ""))
+        local leading = string.match(original, "^%s*") or ""
+        local lowered = string.sub(original, #leading + 1)
+        local label, tail = string.match(lowered, "^([%w_]+):%s*(.*)$")
+        if label == "system" or label == "admin" or label == "server" or label == "jumpscare" or label == "devfreez" or label == "global" then
+            lowered = tail
+        end
+        local baseOffset = #original - #lowered
         local best = nil
         for _, phrase in ipairs(buildReadyPhrases()) do
-            local allowWord = true
             local first, matchEnd = string.find(lowered, phrase, 1, true)
-            while first do
-                if triggerAccept(lowered, first, matchEnd, allowWord) then
-                    if not best or matchEnd > best then
-                        best = matchEnd
-                    end
-                    break
-                end
-                first, matchEnd = string.find(lowered, phrase, matchEnd + 1, true)
-            end
-        end
-        for _, collapsed in ipairs(buildCollapsedPhrases()) do
-            local matchStart, matchEnd = scanCollapsed(lowered, collapsed)
-            if matchEnd and triggerAccept(lowered, matchStart, matchEnd, true) then
+            if first == 1 and triggerAccept(lowered, first, matchEnd, false) then
                 if not best or matchEnd > best then
                     best = matchEnd
                 end
             end
         end
-        return best
+        for _, collapsed in ipairs(buildCollapsedPhrases()) do
+            local matchStart, matchEnd = scanCollapsed(lowered, collapsed)
+            if matchStart == 1 and matchEnd and triggerAccept(lowered, matchStart, matchEnd, false) then
+                if not best or matchEnd > best then
+                    best = matchEnd
+                end
+            end
+        end
+        return best and (best + baseOffset) or nil
     end
     function CleanAnswer(text, matchEnd)
         local out = string.sub(tostring(text or ""), (matchEnd or 0) + 1)
@@ -2288,18 +2420,31 @@ do
         local val = arg
         val = string.upper(val)
         if seenCodes.seenCodes[val] then
-            return 
+            setSniperResult(false, "DUPLICATE")
+            return
         end
         seenCodes.seenCodes[val] = true
         seenCodes.lastCode = val
+        if #seenCodes.pending > 0 then
+            seenCodes.lastSteps = {}
+            for index, word in ipairs(seenCodes.pending) do
+                seenCodes.lastSteps[index] = word
+            end
+        elseif #seenCodes.lastSteps == 0 then
+            for word in string.gmatch(val, "%S+") do
+                seenCodes.lastSteps[#seenCodes.lastSteps + 1] = word
+            end
+        end
+        refreshSniperHud("SUBMITTING")
         logLine("Attempting: \"" .. val .. "\"", Color3.fromRGB(100, 200, 255))
         task.spawn(function()
             pcall(function()
                 local result = LocalPlayer:FindFirstChild("PlayerGui")
                 local flag = result and result:FindFirstChild("Codes")
                 if not flag then
+                    setSniperResult(false, "UI NOT FOUND")
                     logLine("Failed to Redeem Code : " .. val .. " (UI Not Found)", Color3.fromRGB(255, 100, 100))
-                    return 
+                    return
                 end
                 if flag:IsA("ScreenGui") then
                     flag.Enabled = true
@@ -2312,8 +2457,9 @@ do
                 local text = redeemFolder and redeemFolder:FindFirstChild("TextBox")
                 local mouseButton1Click = visible and visible:FindFirstChild("Confirm")
                 if not text or not mouseButton1Click then
+                    setSniperResult(false, "REDEEM UI MISSING")
                     logLine("Failed to Redeem Code : " .. val .. " (UI Missing)", Color3.fromRGB(255, 100, 100))
-                    return 
+                    return
                 end
                 text.Text = val
                 if seenCodes.fast then
@@ -2348,12 +2494,21 @@ do
                 end
             end)
         end)
+        task.delay(8, function()
+            if seenCodes.enabled and seenCodes.lastCode == val and seenCodes.sniperStatus == "SUBMITTING" then
+                setSniperResult(false, "NO REDEEM RESULT")
+            end
+        end)
     end
     local function pushWords(arg, limit)
         for key in string.gmatch(arg, "%S+") do
             if #key >= 1 and string.match(key, "^[%w_%-]+$") then
                 table.insert(seenCodes.pending, key)
-                logLine("Step: " .. key .. " (" .. #seenCodes.pending .. "/" .. limit .. ")", Color3.fromRGB(200, 220, 255))
+                seenCodes.lastSteps = {}
+                for index, word in ipairs(seenCodes.pending) do
+                    seenCodes.lastSteps[index] = word
+                end
+                refreshSniperHud("COLLECTING")
                 findFirstChild(table.concat(seenCodes.pending, " "))
                 if #seenCodes.pending >= limit then
                     local tbl = table.concat(seenCodes.pending, " ")
@@ -2385,6 +2540,14 @@ do
             return 
         end
         local lowered = string.lower(result)
+        if seenCodes.sniperStatus == "SUBMITTING" and (
+            string.find(lowered, "success", 1, true)
+            or string.find(lowered, "redeemed", 1, true)
+            or string.find(lowered, "you got", 1, true)
+            or string.find(lowered, "code accepted", 1, true)
+        ) then
+            setSniperResult(true, seenCodes.lastCode)
+        end
         for key, val in ipairs({
             "sold out",
             "invalid",
@@ -2398,6 +2561,9 @@ do
             "sec ",
         }) do
             if string.find(lowered, val, 1, true) then
+                if seenCodes.sniperStatus == "SUBMITTING" and (val == "invalid" or val == "failed" or val == "expired" or val == "already") then
+                    setSniperResult(false, string.upper(val))
+                end
                 if seenCodes.logAll then
                     logLine(result, Color3.fromRGB(150, 180, 220))
                 end
@@ -2416,8 +2582,14 @@ do
             return 
         end
         local lowerText = string.lower(tostring(lower))
-        local flag = string.find(lowerText, "jumpscare", 1, true) or string.find(lowerText, "devfreez", 1, true) or string.find(lowerText, "ridle", 1, true) or string.find(lowerText, "system", 1, true) or string.find(lowerText, "sim", 1, true) or string.find(lowerText, "global", 1, true)
-        if not flag then
+        local matchEnd = MatchTrigger(lowered)
+        local flag = lowerText == "system" or lowerText == "global" or lowerText == "admin" or lowerText == "server" or lowerText == "jumpscare" or lowerText == "devfreez" or lowerText == "ridle"
+        local expectedAnswer = seenCodes.awaiting and seenCodes.awaitingAnswer
+        local guiUseCode = lowerText == "gui" and matchEnd ~= nil and (string.match(lowered, "^%s*use%s+code%s*[:;=%-%.,!%?]") or string.match(lowered, "^%s*usecode%s*[:;=%-%.,!%?]"))
+        if not flag and not expectedAnswer and not guiUseCode then
+            if seenCodes.logAll then
+                logLine(result, Color3.fromRGB(150, 180, 220))
+            end
             return 
         end
         if string.find(lowerText, "global", 1, true) then
@@ -2429,7 +2601,6 @@ do
                 return 
             end
         end
-        local matchEnd = MatchTrigger(lowered)
         local processed = matchEnd ~= nil
         local cleaned = ""
         if processed then
@@ -2439,6 +2610,7 @@ do
             seenCodes.awaiting = true
             seenCodes.awaitingAnswer = false
             if cleaned == "" then
+                if lowerText == "gui" then return end
                 logLine("Trigger found! Waiting for answer...", Color3.fromRGB(255, 200, 100))
                 seenCodes.awaitingAnswer = true
                 return 
@@ -2555,7 +2727,7 @@ do
                 flag = true
             end
             if not flag then
-                logMessage(text, "GLOBAL")
+                logMessage(text, "GUI")
             end
             return
         end
@@ -2584,6 +2756,7 @@ do
     end
     local chatConns = {
     }
+    local scanGeneration = 0
     local function clearChatConns()
         for key, val in ipairs(chatConns) do
             pcall(function()
@@ -2593,60 +2766,75 @@ do
         chatConns = {
         }
     end
-    local function connectDescendants(arg)
-        if not arg then
-            return 
+    local function connectDescendants(root, generation)
+        if not root then
+            return
         end
-        local ok, err = pcall(function()
-            return arg:GetDescendants()
-        end)
-        if not ok or not err then
-            return 
-        end
-        for key, val in ipairs(err) do
-            pcall(function()
-                if val:IsA("TextLabel") or val:IsA("TextButton") then
-                    connect(val)
-                    if seenCodes.enabled then
-                        watchLabel(val)
-                    end
-                end
+        -- Walking every GUI synchronously can lock the client for tens of
+        -- seconds. Scan only chat UI roots and yield between small batches.
+        task.spawn(function()
+            local ok, descendants = pcall(function()
+                return root:GetDescendants()
             end)
-        end
+            if not ok or not descendants then
+                return
+            end
+            for index, item in ipairs(descendants) do
+                if generation ~= scanGeneration or not seenCodes.enabled then
+                    return
+                end
+                if index % 100 == 0 then
+                    task.wait()
+                end
+                pcall(function()
+                    if item:IsA("TextLabel") or item:IsA("TextButton") then
+                        connect(item)
+                        watchLabel(item)
+                    end
+                end)
+            end
+        end)
     end
     local function reconnectAll()
+        scanGeneration = scanGeneration + 1
+        local generation = scanGeneration
         clearChatConns()
         local tbl = {
         }
-        local ok, err = pcall(function()
+        local ok, playerGui = pcall(function()
             return LocalPlayer:FindFirstChild("PlayerGui")
         end)
-        if ok and err then
-            tbl[#tbl + 1] = err
+        if ok and playerGui then
+            -- Some games render code announcements in their own ScreenGui, outside chat.
+            -- The watcher only accepts an explicit USE CODE trigger from these labels.
+            tbl[#tbl + 1] = playerGui
         end
         if CoreGui then
-            tbl[#tbl + 1] = CoreGui
+            local robloxGui = CoreGui:FindFirstChild("RobloxGui")
+            local chatRoot = robloxGui and (robloxGui:FindFirstChild("Chat") or robloxGui:FindFirstChild("BubbleChat"))
+            if chatRoot then
+                tbl[#tbl + 1] = chatRoot
+            end
         end
-        tbl[#tbl + 1] = Workspace
         pcall(function()
             local result = game:GetService("TextChatService")
-            if result and result.OnIncomingMessage then
-                chatConns[#chatConns + 1] = result.OnIncomingMessage:Connect(function(arg)
+            if result and result.MessageReceived then
+                chatConns[#chatConns + 1] = result.MessageReceived:Connect(function(arg)
                     pcall(function()
                         if not seenCodes.enabled then
-                            return 
+                            return
                         end
-                        local flag = arg and (arg.Text or arg.TextContent)
+                        local flag = arg and arg.Text
                         if typeof(flag) ~= "string" or flag == "" then
                             return 
                         end
-                        local str = "SYSTEM"
+                        local source = "SYSTEM"
                         pcall(function()
-                            if arg.TextSource and arg.TextSource.Name then
-                                str = tostring(arg.TextSource.Name)
+                            if arg.TextSource then
+                                source = "PLAYER"
                             end
                         end)
-                        logMessage(flag, str)
+                        logMessage(flag, source)
                     end)
                 end)
             end
@@ -2664,12 +2852,13 @@ do
                     end)
                 end)
             end)
-            connectDescendants(val)
+            connectDescendants(val, generation)
         end
     end
     local notifHooked = false
     local netHooked = false
     local function toastSuccess(arg)
+        setSniperResult(true, seenCodes.lastCode ~= "" and seenCodes.lastCode or arg)
         local lastcode = seenCodes.lastCode
         if lastcode ~= "" then
             logLine("SUCCESS: \"" .. lastcode .. "\"", Color3.fromRGB(0, 255, 100))
@@ -2760,6 +2949,12 @@ do
                 end
                 local descendants = flag:GetDescendants()
                 for key, val in ipairs(descendants) do
+                    if key % 100 == 0 then
+                        task.wait()
+                    end
+                    if not seenCodes.enabled then
+                        return
+                    end
                     if val:IsA("RemoteEvent") then
                         local ok, err = pcall(function()
                             return connFn(val.OnClientEvent)
@@ -2808,9 +3003,12 @@ do
             hookNotifications()
             hookNet()
             reconnectAll()
+            refreshSniperHud("LISTENING")
             logLine("Code Sniper: ON", Color3.fromRGB(100, 255, 150))
         else
+            scanGeneration = scanGeneration + 1
             clearChatConns()
+            refreshSniperHud("OFF")
             logLine("Code Sniper: OFF", Color3.fromRGB(255, 200, 100))
         end
     end
@@ -3489,13 +3687,13 @@ New("UIGradient", {
     Parent = frame,
 })
 
-local menuBgImage = resolveImage("menu_bg.jpg", nil) or resolveImage("menu_bg.png", nil)
+local menuBgImage = resolveImage(Config.ImageFiles.MenuBackground, nil)
 if menuBgImage then
     NewImage(menuBgImage, {
         Name = "MenuBackground",
         Size = UDim2.fromScale(1, 1),
         ScaleType = Enum.ScaleType.Crop,
-        ImageTransparency = 0.55,
+        ImageTransparency = 0.28,
         ZIndex = 0,
         Parent = frame,
     })
@@ -3506,7 +3704,7 @@ New("Frame", {
     Name = "MenuShade",
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = Color3.new(0.027, 0.027, 0.043),
-    BackgroundTransparency = menuBgImage and 0.45 or 0.02,
+    BackgroundTransparency = menuBgImage and 0.58 or 0.02,
     BorderSizePixel = 0,
     ZIndex = 0,
     Parent = frame,
@@ -3525,56 +3723,62 @@ local arg = New("Frame", {
     Parent = frame,
 })
 AddGradient(arg)
-AddCorner(17, arg)
+AddCorner(15, arg)
 AddStroke(Palette.Edge, 1, 0.5, arg)
 local visible = New("Frame", {
     Name = "Logo",
-    Position = UDim2.fromOffset(12, 10),
-    Size = UDim2.fromOffset(56, 56),
-    BackgroundColor3 = Palette.Panel3,
+    Position = UDim2.fromOffset(12, 8),
+    Size = UDim2.fromOffset(196, 70),
+    BackgroundTransparency = 1,
     BorderSizePixel = 0,
+    ClipsDescendants = true,
     Parent = arg,
 })
-AddCorner(15, visible)
-AddStroke(Palette.Edge, 1, 0.5, visible)
 if brandImages.Logo then
     NewImage(brandImages.Logo, {
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromScale(0.78, 0.78),
-        Parent = visible,
-    })
-else
-    NewLabel("H", {
-        Size = UDim2.fromScale(1, 1),
-        Font = Fonts.Black,
-        TextSize = FontSizes.Mega,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        Name = "BrandWordmark",
+        Position = UDim2.fromOffset(7, 15),
+        Size = UDim2.fromOffset(48, 36),
+        ScaleType = Enum.ScaleType.Fit,
         Parent = visible,
     })
 end
-local brand = NewLabel("HISANNO", {
-    Name = "Brand",
-    Position = UDim2.fromOffset(78, 13),
-    Size = UDim2.new(1, -90, 0, 26),
+NewLabel("HISANNO", {
+    Name = "BrandTitle",
+    Position = UDim2.fromOffset(63, 8),
+    Size = UDim2.new(1, -72, 0, 17),
     Font = Fonts.Bold,
-    TextSize = FontSizes.H3 + 8,
+    TextSize = FontSizes.Caption,
     TextColor3 = Palette.Text,
     TextXAlignment = Enum.TextXAlignment.Left,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
+    Parent = visible,
 })
-local label = NewLabel(string.upper(fn()), {
+-- Compact brand lockup: small artwork, HISANNO name, place, and player.
+local label = NewLabel("Place: " .. string.upper(fn()), {
     Name = "PlaceName",
-    Position = UDim2.fromOffset(78, 41),
-    Size = UDim2.new(1, -90, 0, 18),
+    Position = UDim2.fromOffset(63, 29),
+    Size = UDim2.new(1, -72, 0, 15),
     Font = Fonts.Medium,
-    TextSize = FontSizes.Body,
+    TextSize = FontSizes.Small,
     TextColor3 = Palette.Muted,
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
+    Parent = visible,
 })
+local brandNick = NewLabel(LocalPlayer.DisplayName or LocalPlayer.Name or "Player", {
+    Name = "BrandNickname",
+    Position = UDim2.fromOffset(63, 47),
+    Size = UDim2.new(1, -72, 0, 14),
+    Font = Fonts.Medium,
+    TextSize = FontSizes.Badge,
+    TextColor3 = Palette.Dim,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = visible,
+})
+track(LocalPlayer:GetPropertyChangedSignal("DisplayName"):Connect(function()
+    brandNick.Text = LocalPlayer.DisplayName or LocalPlayer.Name or "Player"
+end))
 local scroll = New("ScrollingFrame", {
     Name = "Nav",
     BackgroundTransparency = 1,
@@ -3618,9 +3822,27 @@ local function setNavActive(arg, on)
         })
     end
     val.Label.TextColor3 = on and Palette.Text or Palette.Muted
-    PlayTween(val.Icon, TweenFast, {
-        ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226),
-    })
+    -- Icon may be an ImageLabel, a TextLabel, or a native Frame drawing.
+    -- Never tween ImageColor3 blindly: Roblox throws on Frame fallbacks and
+    -- aborts menu startup. Update only properties supported by the instance.
+    if val.Icon then
+        local iconColor = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(214, 216, 226)
+        pcall(function()
+            if val.Icon:IsA("ImageLabel") or val.Icon:IsA("ImageButton") then
+                val.Icon.ImageColor3 = iconColor
+            elseif val.Icon:IsA("TextLabel") or val.Icon:IsA("TextButton") then
+                val.Icon.TextColor3 = iconColor
+            elseif val.Icon:IsA("Frame") then
+                for _, child in ipairs(val.Icon:GetDescendants()) do
+                    if child:IsA("Frame") then
+                        child.BackgroundColor3 = iconColor
+                    elseif child:IsA("TextLabel") then
+                        child.TextColor3 = iconColor
+                    end
+                end
+            end
+        end)
+    end
 end
 local function navCaption(caption, order)
     NewLabel(string.upper(caption), {
@@ -3636,6 +3858,10 @@ local function navCaption(caption, order)
     })
 end
 for key, val in ipairs(tbl) do
+    -- Capture this iteration's page name for the event connections below.
+    -- Without a per-iteration local, every sidebar closure can point at the
+    -- final loop value (Settings), opening the wrong page/blank content.
+    local pageKey = val
     if val == "Home" then
         navCaption("Main", key - 0.8)
     elseif val == "Server" then
@@ -3650,7 +3876,7 @@ for key, val in ipairs(tbl) do
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, -8, 0, 40),
+        Size = UDim2.new(1, -8, 0, 44),
         LayoutOrder = key,
         Parent = scroll,
     })
@@ -3671,21 +3897,27 @@ for key, val in ipairs(tbl) do
         Scale = 1,
         Parent = btn,
     })
-    local result = resolveImage(Config.NavIcons[val], nil)
     local icon
-    local labelX = 14
-    if result then
-        icon = NewImage(result, {
-            Size = UDim2.fromOffset(17, 17),
-            Position = UDim2.new(0, 14, 0.5, -8),
+    local labelX = 44
+    local iconFile = Config.NavIcons and Config.NavIcons[val]
+    local iconImage = iconFile and resolveImage(iconFile, nil)
+    if iconImage then
+        icon = NewImage(iconImage, {
+            Name = "SectionIcon",
+            Size = UDim2.fromOffset(23, 23),
+            Position = UDim2.new(0, 12, 0.5, -11),
             ImageColor3 = Color3.fromRGB(214, 216, 226),
-            ImageTransparency = 0,
             Parent = btn,
         })
-        labelX = 40
+        AddCorner(5, icon)
     else
-        icon = NewLabel("", {
-            Size = UDim2.fromOffset(0, 0),
+        -- Keep the slot blank rather than replacing a missing image with a fake
+        -- purple square; a retry below loads the actual icon asset if available.
+        icon = NewImage("", {
+            Name = "SectionIconPending",
+            Size = UDim2.fromOffset(23, 23),
+            Position = UDim2.new(0, 12, 0.5, -11),
+            ImageColor3 = Color3.fromRGB(214, 216, 226),
             Visible = false,
             Parent = btn,
         })
@@ -3694,7 +3926,7 @@ for key, val in ipairs(tbl) do
         Position = UDim2.new(0, labelX, 0, 0),
         Size = UDim2.new(1, -labelX - 10, 1, 0),
         Font = Fonts.Medium,
-        TextSize = FontSizes.Body,
+        TextSize = FontSizes.H3,
         Parent = btn,
     })
     local parent = nil
@@ -3708,15 +3940,30 @@ for key, val in ipairs(tbl) do
         Fallback = false,
         IconId = nil,
     }
+    if not iconImage and iconFile then
+        task.spawn(function()
+            for attempt = 1, 5 do
+                task.wait(0.55)
+                if not btn.Parent or not icon.Parent then return end
+                local image = resolveImage(iconFile, nil)
+                if image then
+                    icon.Image = image
+                    icon.Name = "SectionIcon"
+                    icon.Visible = true
+                    break
+                end
+            end
+        end)
+    end
     track(btn.MouseEnter:Connect(function()
-        if pageName ~= val then
+        if pageName ~= pageKey then
             PlayTween(btn, TweenFast, {
                 BackgroundTransparency = 0.25,
             })
         end
     end))
     track(btn.MouseLeave:Connect(function()
-        if pageName ~= val then
+        if pageName ~= pageKey then
             PlayTween(btn, TweenFast, {
                 BackgroundTransparency = 0.5,
             })
@@ -3736,7 +3983,7 @@ for key, val in ipairs(tbl) do
         })
     end))
     track(btn.MouseButton1Click:Connect(function()
-        gotoPage(val)
+        gotoPage(pageKey)
     end))
 end
 local card = NewCard({
@@ -3792,7 +4039,8 @@ local tag = NewLabel(Config.Discord, {
     BorderSizePixel = 0,
     Parent = card,
 })
-local footDiscIcon = resolveImage("icon_discord.png", nil)
+AddTextShine(tag)
+local footDiscIcon = resolveImage(Config.PillIcons.discord, nil)
 if footDiscIcon then
     NewImage(footDiscIcon, {
         BackgroundTransparency = 1,
@@ -3834,8 +4082,8 @@ local topPills = New("Frame", {
     Name = "Pills",
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(0, 0),
-    Position = UDim2.new(0, 12, 0.5, -14),
-    Size = UDim2.fromOffset(244, 28),
+    Position = UDim2.new(0, 12, 0.5, -17),
+    Size = UDim2.fromOffset(190, 34),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -3849,7 +4097,7 @@ New("UIListLayout", {
 local function addPill(text, width, accent, order, iconName)
     local box = New("Frame", {
         Name = "Pill_" .. text,
-        Size = UDim2.fromOffset(width, 28),
+        Size = UDim2.fromOffset(width, 34),
         BackgroundColor3 = accent and Palette.Accent or Palette.Panel2,
         BackgroundTransparency = accent and 0 or 0.35,
         BorderSizePixel = 0,
@@ -3865,77 +4113,75 @@ local function addPill(text, width, accent, order, iconName)
             iconImg = NewImage(src, {
                 BackgroundTransparency = 1,
                 AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 9, 0.5, 0),
-                Size = UDim2.fromOffset(13, 13),
+                Position = UDim2.new(0, 8, 0.5, 0),
+                Size = UDim2.fromOffset(17, 17),
                 ImageColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
                 Parent = box,
             })
+        else
+            iconImg = New("Frame", {
+                Name = "PillIconFallback",
+                BackgroundTransparency = 1,
+                AnchorPoint = Vector2.new(0, 0.5),
+                Position = UDim2.new(0, 8, 0.5, 0),
+                Size = UDim2.fromOffset(17, 17),
+                Parent = box,
+            })
+            local iconColor = accent and Color3.new(1, 1, 1) or Palette.Muted
+            local circle = New("Frame", {
+                BackgroundTransparency = 1,
+                BorderSizePixel = 1,
+                BorderColor3 = iconColor,
+                Size = UDim2.fromScale(1, 1),
+                Parent = iconImg,
+            })
+            AddCorner(7, circle)
+            if string.find(iconName, "globe", 1, true) then
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 1),
+                    Size = UDim2.new(0, 1, 1, -2),
+                    Parent = iconImg,
+                })
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0, 1, 0.5, -0.5),
+                    Size = UDim2.new(1, -2, 0, 1),
+                    Parent = iconImg,
+                })
+            else
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 3),
+                    Size = UDim2.new(0, 1, 0, 4),
+                    Parent = iconImg,
+                })
+                New("Frame", {
+                    BackgroundColor3 = iconColor,
+                    BorderSizePixel = 0,
+                    Position = UDim2.new(0.5, -0.5, 0, 6),
+                    Size = UDim2.new(0, 4, 0, 1),
+                    Parent = iconImg,
+                })
+            end
         end
     end
     local lbl = NewLabel(text, {
-        Position = iconImg and UDim2.new(0, 23, 0, 0) or UDim2.fromOffset(0, 0),
-        Size = iconImg and UDim2.new(1, -27, 1, 0) or UDim2.fromScale(1, 1),
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Caption,
+        Position = iconImg and UDim2.new(0, 30, 0, 0) or UDim2.fromOffset(0, 0),
+        Size = iconImg and UDim2.new(1, -34, 1, 0) or UDim2.fromScale(1, 1),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Body,
         TextColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = box,
     })
     return lbl, box, stroke, iconImg
 end
-local topRight = New("Frame", {
-    Name = "TopRight",
-    BackgroundTransparency = 1,
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -116, 0.5, 0),
-    Size = UDim2.fromOffset(148, 28),
-    Parent = mouseEnter,
-})
-New("UIListLayout", {
-    FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 6),
-    VerticalAlignment = Enum.VerticalAlignment.Center,
-    HorizontalAlignment = Enum.HorizontalAlignment.Right,
-    SortOrder = Enum.SortOrder.LayoutOrder,
-    Parent = topRight,
-})
-HSN.searchBox = New("TextBox", {
-    Name = "Search",
-    Text = "",
-    PlaceholderText = "Search",
-    Font = Fonts.Medium,
-    TextSize = FontSizes.Body,
-    TextColor3 = Palette.Text,
-    PlaceholderColor3 = Palette.Dim,
-    BackgroundColor3 = Palette.Panel2,
-    BackgroundTransparency = 0.35,
-    BorderSizePixel = 0,
-    ClearTextOnFocus = false,
-    Size = UDim2.fromOffset(148, 28),
-    LayoutOrder = 1,
-    Parent = topRight,
-})
-AddCorner(9, HSN.searchBox)
-AddStroke(Palette.Edge, 1, 0.55, HSN.searchBox)
-local searchIcon = resolveImage("icon_search.png", nil)
-if searchIcon then
-    NewImage(searchIcon, {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(10, 7),
-        Size = UDim2.fromOffset(14, 14),
-        ImageColor3 = Palette.Dim,
-        Parent = HSN.searchBox,
-    })
-end
-track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-    HSN.searchQuery = HSN.searchBox.Text
-    if HSN.applySearch then
-        pcall(HSN.applySearch, HSN.searchQuery)
-    end
-end))
-local clockPill = addPill("0:00", 84, false, 1, "icon_clock.png")
-local onlinePill, onlineBox, onlineStroke = addPill("0 on", 74, false, 2)
-local langLbl, langBox, langStroke, langIcon = addPill("EN", 66, true, 3, "icon_globe.png")
+local clockPill = addPill("0:00", 92, false, 1, Config.PillIcons.clock)
+local onlinePill, onlineBox, onlineStroke = addPill("0 ON", 82, false, 2)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -3948,8 +4194,19 @@ local onlineDot = New("Frame", {
 AddCorner(999, onlineDot)
 onlinePill.Position = UDim2.new(0, 8, 0, 0)
 onlinePill.Size = UDim2.new(1, -12, 1, 0)
-onlinePill.TextColor3 = Palette.Green
-onlineStroke.Color = Palette.Green
+local currentOnCount = 0
+HSN.updateOnCount = function()
+    currentOnCount = 0
+    for _, enabled in pairs(HSN.featureSwitches) do
+        if enabled == true then currentOnCount = currentOnCount + 1 end
+    end
+    onlinePill.Text = tostring(currentOnCount) .. " ON"
+    local color = currentOnCount > 0 and Palette.Green or Palette.Dim
+    onlinePill.TextColor3 = color
+    onlineDot.BackgroundColor3 = color
+    onlineStroke.Color = color
+end
+HSN.updateOnCount()
 track(HSN.RunService.Heartbeat:Connect(function()
     local pulse = (math.sin(os.clock() * 3.2) + 1) * 0.5
     pcall(function()
@@ -3958,110 +4215,11 @@ track(HSN.RunService.Heartbeat:Connect(function()
     end)
     pcall(function()
         onlineStroke.Transparency = 0.55 + pulse * 0.35
-        onlineStroke.Color = Palette.Green
+        local color = currentOnCount > 0 and Palette.Green or Palette.Dim
+        onlineStroke.Color = color
+        onlineDot.BackgroundColor3 = color
     end)
 end))
-local langs = {
-    {
-        code = "EN",
-        name = "English",
-    },
-    {
-        code = "ID",
-        name = "Indonesian",
-    },
-    {
-        code = "ZH",
-        name = "Chinese",
-    },
-    {
-        code = "RU",
-        name = "Russian",
-    },
-    {
-        code = "KZ",
-        name = "Kazakh",
-    },
-    {
-        code = "VN",
-        name = "Vietnamese",
-    },
-}
-local langPicked = SettingsStore.lang or "EN"
-local langRows = {
-}
-HSN.langMenu = New("Frame", {
-    Name = "LangMenu",
-    Size = UDim2.fromOffset(178, #langs * 28 + 10),
-    BackgroundColor3 = Palette.Panel2,
-    BackgroundTransparency = 0.02,
-    BorderSizePixel = 0,
-    Visible = false,
-    Parent = frame,
-})
-AddCorner(12, HSN.langMenu)
-AddStroke(Palette.Edge, 1, 0.3, HSN.langMenu)
-for index, item in ipairs(langs) do
-    local row = New("TextButton", {
-        Name = "Lang_" .. item.code,
-        Text = "",
-        AutoButtonColor = false,
-        BackgroundColor3 = Palette.Panel3,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Position = UDim2.fromOffset(5, 5 + (index - 1) * 28),
-        Size = UDim2.new(1, -10, 0, 26),
-        Parent = HSN.langMenu,
-    })
-    AddCorner(8, row)
-    local text = NewLabel(item.code .. "   " .. item.name, {
-        Position = UDim2.fromOffset(10, 0),
-        Size = UDim2.new(1, -14, 1, 0),
-        TextSize = FontSizes.Small,
-        TextColor3 = Palette.Muted,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        Parent = row,
-    })
-    langRows[index] = {
-        Button = row,
-        Text = text,
-        Code = item.code,
-    }
-    track(row.MouseButton1Click:Connect(function()
-        langPicked = item.code
-        SetSetting("lang", item.code)
-        langLbl.Text = item.code
-        for _, other in ipairs(langRows) do
-            other.Text.TextColor3 = other.Code == langPicked and Palette.Accent2 or Palette.Muted
-            other.Button.BackgroundTransparency = other.Code == langPicked and 0.65 or 1
-        end
-        HSN.langMenu.Visible = false
-        toast("Language: " .. item.name .. " (translations coming soon)")
-    end))
-end
-for _, item in ipairs(langRows) do
-    item.Text.TextColor3 = item.Code == langPicked and Palette.Accent2 or Palette.Muted
-    item.Button.BackgroundTransparency = item.Code == langPicked and 0.65 or 1
-end
-langLbl.Text = langPicked
-track(langBox.InputBegan:Connect(function(input)
-    local kind = input.UserInputType
-    if kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch then
-        return
-    end
-    if HSN.langMenu.Visible then
-        HSN.langMenu.Visible = false
-        return
-    end
-    pcall(function()
-        local scaleNow = uiScale or 1
-        local originX = (langBox.AbsolutePosition.X - frame.AbsolutePosition.X) / scaleNow
-        local originY = (langBox.AbsolutePosition.Y - frame.AbsolutePosition.Y) / scaleNow
-        HSN.langMenu.Position = UDim2.fromOffset(math.floor(originX - 52), math.floor(originY + 34))
-    end)
-    HSN.langMenu.Visible = true
-end))
-
 local fpsFrames, fpsMark = 0, os.clock()
 local clockStart, clockShown = os.clock(), -1
 track(HSN.RunService.Heartbeat:Connect(function()
@@ -4080,11 +4238,8 @@ track(HSN.RunService.Heartbeat:Connect(function()
         clockShown = seconds
         pcall(function()
             clockPill.Text = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
-            local count = 0
-            pcall(function()
-                count = #game:GetService("Players"):GetPlayers()
-            end)
-            onlinePill.Text = tostring(count) .. " on"
+            -- The adjacent pill is the count of enabled feature switches,
+            -- updated by NewToggle/SetBool rather than player population.
         end)
     end
 end))
@@ -4269,7 +4424,7 @@ local addCorner = New("TextLabel", {
     Position = UDim2.new(1, -36, 0, 19),
     Parent = hero.news,
 })
-AddCorner(8, addCorner)
+AddCorner(9, addCorner)
 AddShine(addCorner)
 HSN.pageList = New("ScrollingFrame", {
     Name = "List",
@@ -4327,13 +4482,17 @@ hero.avatar = New("Frame", {
     Name = "Avatar",
     Size = UDim2.fromOffset(56, 56),
     BackgroundTransparency = 1,
+    ClipsDescendants = true,
     Parent = hero.profile,
 })
+AddCorner(999, hero.avatar)
 if brandImages.Avatar then
-    NewImage(brandImages.Avatar, {
+    local avatarImage = NewImage(brandImages.Avatar, {
+        Name = "RoundedBrandAvatar",
         Size = UDim2.fromScale(1, 1),
         Parent = hero.avatar,
     })
+    AddCorner(999, avatarImage)
 else
     local addStroke = New("Frame", {
         Size = UDim2.fromScale(1, 1),
@@ -4471,21 +4630,25 @@ NewLabel("Features", {
     Parent = hero.features,
 })
 for key, val in ipairs(Config.Features) do
-    local parent
-    local flag = brandImages.Mark ~= nil
-    if flag then
-        parent = NewImage(brandImages.Mark, {
-            Size = UDim2.fromOffset(21, 21),
-            Parent = hero.features,
+    local parent = New("Frame", {
+        Name = "FeatureIcon_" .. tostring(key),
+        Size = UDim2.fromOffset(22, 22),
+        BackgroundColor3 = Palette.Panel3,
+        BorderSizePixel = 0,
+        Parent = hero.features,
+    })
+    AddCorner(7, parent)
+    AddStroke(Palette.Accent, 1, 0.3, parent)
+    local iconImage = resolveImage(Config.FeatureIcons[key], nil)
+    if iconImage then
+        NewImage(iconImage, {
+            Name = "Artwork",
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(15, 15),
+            ImageColor3 = Palette.Accent2,
+            Parent = parent,
         })
-    else
-        parent = New("Frame", {
-            Size = UDim2.fromOffset(12, 12),
-            BackgroundColor3 = Palette.Accent,
-            BorderSizePixel = 0,
-            Parent = hero.features,
-        })
-        AddCorner(6, parent)
     end
     local label = NewLabel(val, {
         Size = UDim2.new(0.5, -56, 0, 22),
@@ -4494,7 +4657,7 @@ for key, val in ipairs(Config.Features) do
     })
     hero.feats[key] = {
         Mark = parent,
-        IsImage = flag,
+        IsImage = iconImage ~= nil,
         Text = label,
     }
 end
@@ -4512,7 +4675,7 @@ local heroDiscBtn = New("TextButton", {
 })
 AddCorner(11, heroDiscBtn)
 AddStroke(Palette.Accent, 1, 0.55, heroDiscBtn)
-local heroDiscIcon = resolveImage("icon_discord.png", nil)
+local heroDiscIcon = resolveImage(Config.PillIcons.discord, nil)
 if heroDiscIcon then
     NewImage(heroDiscIcon, {
         BackgroundTransparency = 1,
@@ -4590,7 +4753,7 @@ end
 HSN.r10TagReg = {
 }
 local r10TagConn = nil
-local function addSection(arg, text, subtitle, order, new)
+local function addSection(arg, text, subtitle, order, new, iconFile)
     local card = New("Frame", {
         Name = text,
         Size = UDim2.new(1, -8, 0, new),
@@ -4609,9 +4772,25 @@ local function addSection(arg, text, subtitle, order, new)
         Size = UDim2.new(1, 0, 0, 42),
         Parent = card,
     })
+    local titleX = 14
+    local titleWidth = -76
+    if iconFile then
+        local icon = resolveImage(iconFile, nil)
+        if icon then
+            NewImage(icon, {
+                Name = "SectionIcon",
+                Position = UDim2.fromOffset(13, 8),
+                Size = UDim2.fromOffset(18, 18),
+                ImageColor3 = Palette.Accent2,
+                Parent = frame,
+            })
+            titleX = 38
+            titleWidth = -108
+        end
+    end
     NewLabel(text, {
-        Position = UDim2.fromOffset(14, 7),
-        Size = UDim2.new(1, -34, 0, 20),
+        Position = UDim2.fromOffset(titleX, 7),
+        Size = UDim2.new(1, titleWidth, 0, 20),
         Font = Fonts.Bold,
         TextSize = FontSizes.H3,
         TextTruncate = Enum.TextTruncate.AtEnd,
@@ -4620,13 +4799,61 @@ local function addSection(arg, text, subtitle, order, new)
     card.ClipsDescendants = true
     local fullHeight = new
     NewLabel(subtitle or "", {
-        Position = UDim2.fromOffset(14, 27),
-        Size = UDim2.new(1, -34, 0, 14),
+        Position = UDim2.fromOffset(titleX, 27),
+        Size = UDim2.new(1, titleWidth, 0, 14),
         TextSize = FontSizes.Badge,
         TextColor3 = Palette.Dim,
         TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = frame,
     })
+
+    -- A dedicated header hit-area folds away this section's body without
+    -- overlapping the on/off switch at the far right of the header.
+    local expanded = true
+    local disclosure = New("TextButton", {
+        Name = "SectionDisclosure",
+        Text = "",
+        AutoButtonColor = false,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, -86, 1, 0),
+        ZIndex = 3,
+        Parent = frame,
+    })
+    local disclosureButton = New("TextButton", {
+        Name = "CollapseExpandButton",
+        Text = "><",
+        AutoButtonColor = true,
+        BackgroundColor3 = Palette.Panel2,
+        BackgroundTransparency = 0.12,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -82, 0.5, -12),
+        Size = UDim2.fromOffset(30, 24),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Body,
+        TextColor3 = Palette.Accent2,
+        ZIndex = 5,
+        Parent = frame,
+    })
+    AddCorner(7, disclosureButton)
+    AddStroke(Palette.Accent, 1, 0.35, disclosureButton)
+    disclosureButton:SetAttribute("Action", "Collapse section")
+    local function toggleSection()
+        expanded = not expanded
+        disclosureButton.Text = expanded and "><" or "<>"
+        disclosureButton:SetAttribute("Action", expanded and "Collapse section" or "Expand section")
+        for _, child in ipairs(card:GetChildren()) do
+            if child ~= frame and child:IsA("GuiObject") then
+                child.Visible = expanded
+            end
+        end
+        PlayTween(card, TweenFast, {
+            Size = UDim2.new(1, -8, 0, expanded and fullHeight or 42),
+        })
+    end
+    track(disclosure.Activated:Connect(toggleSection))
+    track(disclosureButton.Activated:Connect(toggleSection))
     return card, frame
 end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
@@ -4870,12 +5097,13 @@ pages["Admin Abuse"] = function(arg)
         SortOrder = Enum.SortOrder.LayoutOrder,
         Parent = scroll,
     })
-    -- ===== Auto Sniper Codes =====
-    local sniperCard, sniperHeader = addSection(scroll, "Auto Sniper Codes", "Codes, riddles, math and anagrams - any spelling", 1, 236)
+    -- ===== Code Sniper =====
+    -- The Code Sniper matcher and redemption logic above is backed up in the linked Drive reference.
+    local sniperCard, sniperHeader = addSection(scroll, "Code Sniper", "Auto-detect and redeem game code announcements", 1, 260, Config.PillIcons.code)
     NewToggle(sniperHeader, seenCodes.enabled, function(arg)
         setCodes(arg)
         SetBool("sniper", arg)
-    end)
+    end, nil, "sniper")
     NewLabel("Catches codes AND riddles, math, anagrams and scrambled words. Any spelling works: USSE, UUSEEE, U S E  C O D E, c0de, ridle. Extra letters and separators do not matter.", {
         Position = UDim2.fromOffset(14, 42),
         Size = UDim2.new(1, -28, 0, 30),
@@ -4890,12 +5118,12 @@ pages["Admin Abuse"] = function(arg)
         seenCodes.spam = arg
         SetBool("spam_submit", arg)
         logLine("Spam Submit: " .. (arg and "ON" or "OFF"), Color3.fromRGB(200, 220, 255))
-    end)
+    end, nil, "spam_submit")
     local fastRow = addRow(sniperCard, 112, "Fast Redeem", "Submit after 0.01s instead of 0.1s", 74)
     NewToggle(fastRow, seenCodes.fast, function(arg)
         seenCodes.fast = arg
         SetBool("fast_redeem", arg)
-    end)
+    end, nil, "fast_redeem")
     local limitRow = addRow(sniperCard, 146, "Word Limit", "Words collected before redeeming", 114)
     local limitLabel = NewLabel(tostring(seenCodes.wordLimit), {
         AnchorPoint = Vector2.new(1, 0.5),
@@ -4927,7 +5155,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(logRow, seenCodes.logAll, function(arg)
         seenCodes.logAll = arg
         SetBool("log_all", arg)
-    end)
+    end, nil, "log_all")
     -- ===== Auto Fuse Machine =====
     local raritiesPerRow = 4
     local raritiesRows = math.max(1, math.ceil(#rarityList / raritiesPerRow))
@@ -4935,7 +5163,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(fuseHeader, newToggle(), function(arg)
         setFuse(arg)
         SetBool("auto_fuse", arg)
-    end)
+    end, nil, "auto_fuse")
     local incomeRow = addRow(fuseCard, 42, "Max Income", "Skip pets above this income (per second)", 112)
     local input = New("TextBox", {
         Text = formatNumber > 0 and string.lower(FormatNumber(formatNumber)) or "0",
@@ -5142,7 +5370,7 @@ pages["Admin Abuse"] = function(arg)
     NewToggle(tacoHeader, GetBool("auto_taco", defaultOn()), function(arg)
         setTaco(arg)
         SetBool("auto_taco", arg)
-    end)
+    end, nil, "auto_taco")
     NewLabel("Method", {
         Position = UDim2.fromOffset(14, 44),
         Size = UDim2.new(1, -28, 0, 16),
@@ -5318,7 +5546,7 @@ pages["Console"] = function(cnPage)
     end, {
         Position = UDim2.new(1, -104, 0, 19),
         AnchorPoint = Vector2.new(1, 0.5),
-    })
+    }, "engine_noise")
     local box
     if parent and parent.Parent then
         box = parent
@@ -5592,190 +5820,86 @@ end
             logLine(label .. ": teleport failed", Color3.fromRGB(255, 80, 80))
         end
     end
-    local r10CutConns = {
-    }
-    local function r10Safe(name)
-        local obj = name
-        while obj do
-            local nm = tostring(obj.Name or ""):lower()
-            if nm:find("hisanno", 1, true) then
-                return true
-            end
-            obj = obj.Parent
-        end
-        return false
+    -- Anti Cutscene only touches explicitly named scene widgets. It never sweeps,
+    -- clicks, disables, or destroys unrelated game menus.
+    local r10EventGuiConn = nil
+    local r10CutsceneUntil = 0
+    local r10EventUiSaved = setmetatable({}, { __mode = "k" })
+    local function r10IsSceneWidget(obj)
+        local name = string.lower(tostring(obj.Name or ""))
+        local compact = string.gsub(name, "[^%w]", "")
+        return string.find(compact, "jumpscareconcert", 1, true) ~= nil
+            or string.find(compact, "concertjumpscare", 1, true) ~= nil
+            or compact == "snap" or string.find(compact, "snapevent", 1, true) ~= nil
+            or string.find(compact, "snapcutscene", 1, true) ~= nil
+            or string.find(compact, "cutscene", 1, true) ~= nil
+            or string.find(compact, "cinematic", 1, true) ~= nil
+            or string.find(compact, "letterbox", 1, true) ~= nil
     end
-    local r10CutPat = {
-        "cutscene",
-        "cut scene",
-        "cinematic",
-        "camera cut",
-        "introscene",
-        "intro cut",
-        "letterbox",
-        "black bar",
-        "blackbar",
-        "vignette",
-        "curtain",
-    }
-    local function r10KillIn(root)
-        if not root then
-            return 
-        end
-        local all = {
-        }
-        local ok = pcall(function()
-            all[#all + 1] = root
-            for _, val in ipairs(root:GetDescendants()) do
-                all[#all + 1] = val
+    local function r10BlockSceneWidget(obj)
+        if not obj or not r10IsSceneWidget(obj) then return end
+        local parent = obj
+        while parent do
+            if string.find(string.lower(tostring(parent.Name or "")), "hisanno", 1, true) then
+                return
             end
-        end)
-        if not ok then
-            return 
+            parent = parent.Parent
         end
-        local victims = {
-        }
-        for _, val in ipairs(all) do
-            local nm = tostring(val.Name or ""):lower()
-            local hit = false
-            for _, val in ipairs(r10CutPat) do
-                if nm:find(val, 1, true) then
-                    hit = true
-                    break
+        r10CutsceneUntil = math.max(r10CutsceneUntil, os.clock() + 1.5)
+        pcall(function()
+            if obj:IsA("ScreenGui") then
+                if r10EventUiSaved[obj] == nil then r10EventUiSaved[obj] = { Enabled = obj.Enabled } end
+                obj.Enabled = false
+            elseif obj:IsA("GuiObject") then
+                if r10EventUiSaved[obj] == nil then r10EventUiSaved[obj] = { Visible = obj.Visible } end
+                obj.Visible = false
+            else
+                for _, child in ipairs(obj:GetDescendants()) do
+                    if child:IsA("GuiObject") then
+                        if r10EventUiSaved[child] == nil then r10EventUiSaved[child] = { Visible = child.Visible } end
+                        child.Visible = false
+                    end
                 end
             end
-            if hit and not r10Safe(val) then
-                victims[#victims + 1] = val
-            end
-        end
-        for _, val in ipairs(victims) do
-            pcall(function()
-                val:Destroy()
-            end)
-        end
-    end
-    local function r10Watch(root)
-        if not root then
-            return 
-        end
-        pcall(function()
-            r10CutConns[#r10CutConns + 1] = root.ChildAdded:Connect(function(val)
-                r10KillIn(val)
-            end)
-            r10CutConns[#r10CutConns + 1] = root.DescendantAdded:Connect(function(val)
-                r10KillIn(val)
-            end)
         end)
     end
-    local r10SkipWords = {
-        "skip",
-        "continue",
-        "tap to",
-        "click to",
-        "press to",
-    }
-    local r10HideWords = {
-        "letterbox",
-        "black bar",
-        "bar top",
-        "bar bottom",
-        "cinematic",
-        "cutscene",
-        "vignette",
-        "curtain",
-        "overlay",
-        "fade",
-    }
-    local r10Fired = setmetatable({
-    }, {
-        __mode = "k",
-    })
-    local r10NextSweep = 0
-    local r10LastControls = 0
-    local function r10Has(obj, list)
-        local nm = string.lower(tostring(obj.Name or ""))
-        for _, word in ipairs(list) do
-            if string.find(nm, word, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-    local function r10PlayerGui()
-        local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-        if not pg then
-            pg = LocalPlayer:FindFirstChild("PlayerGui")
-        end
-        return pg
-    end
-    local function r10Sweep()
-        local pg = r10PlayerGui()
-        if not pg then
-            return
-        end
-        local vx, vy = 1280, 720
-        pcall(function()
-            local cam = Workspace.CurrentCamera
-            if cam and cam.ViewportSize.X > 0 then
-                vx = cam.ViewportSize.X
-                vy = cam.ViewportSize.Y
-            end
-        end)
-        local now = os.clock()
-        for _, gui in ipairs(pg:GetChildren()) do
-            if gui:IsA("ScreenGui") and not r10Safe(gui) then
-                local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
-                local objects = {
-                }
+    local function r10RestoreSceneWidgets()
+        for obj, state in pairs(r10EventUiSaved) do
+            if obj and obj.Parent then
                 pcall(function()
-                    local all = gui:GetDescendants()
-                    for index = 1, math.min(#all, 500) do
-                        objects[index] = all[index]
+                    if state.Enabled ~= nil and obj:IsA("ScreenGui") then
+                        obj.Enabled = state.Enabled
+                    elseif state.Visible ~= nil and obj:IsA("GuiObject") then
+                        obj.Visible = state.Visible
                     end
                 end)
-                for _, obj in ipairs(objects) do
-                    if obj:IsA("TextButton") then
-                        local label = string.lower(tostring(obj.Text or "")) .. "|" .. string.lower(tostring(obj.Name or ""))
-                        local hit = false
-                        for _, word in ipairs(r10SkipWords) do
-                            if string.find(label, word, 1, true) then
-                                hit = true
-                                break
-                            end
-                        end
-                        if hit and now - (r10Fired[obj] or 0) > 0.5 then
-                            r10Fired[obj] = now
-                            pcall(function()
-                                if typeof(firesignal) == "function" then
-                                    firesignal(obj.MouseButton1Down)
-                                    firesignal(obj.MouseButton1Up)
-                                    firesignal(obj.MouseButton1Click)
-                                elseif typeof(getconnections) == "function" then
-                                    for _, conn in ipairs(getconnections(obj.MouseButton1Click)) do
-                                        pcall(function()
-                                            conn.Fire()
-                                        end)
-                                    end
-                                end
-                            end)
-                        end
-                    elseif obj:IsA("GuiObject") and (cutName or r10Has(obj, r10HideWords)) then
-                        pcall(function()
-                            local ax = obj.AbsoluteSize.X
-                            local ay = obj.AbsoluteSize.Y
-                            if (ax >= vx * 0.7 or ay >= vy * 0.7) and obj.Visible ~= false then
-                                obj.Visible = false
-                            end
-                        end)
-                    end
-                end
-                if cutName then
-                    pcall(function()
-                        gui.Enabled = false
-                    end)
-                end
             end
         end
+        r10EventUiSaved = setmetatable({}, { __mode = "k" })
+    end
+    local function r10WatchPlayerUi(on)
+        if r10EventGuiConn then
+            pcall(function() r10EventGuiConn:Disconnect() end)
+            r10EventGuiConn = nil
+        end
+        local pg = LocalPlayer and (LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:FindFirstChild("PlayerGui")) or HSN.playerGui
+        if not on then
+            r10RestoreSceneWidgets()
+            return
+        end
+        if not pg then return end
+        pcall(function()
+            for _, obj in ipairs(pg:GetDescendants()) do
+                r10BlockSceneWidget(obj)
+            end
+        end)
+        r10EventGuiConn = track(pg.DescendantAdded:Connect(function(obj)
+            task.defer(function()
+                if HSN.antiCutRunning then
+                    r10BlockSceneWidget(obj)
+                end
+            end)
+        end))
     end
     local function r10Restore()
         local cam = Workspace.CurrentCamera
@@ -5795,8 +5919,15 @@ end
                 hum.WalkSpeed = 16
             end
             local root = char:FindFirstChild("HumanoidRootPart")
-            if root and root.Anchored then
-                root.Anchored = false
+            if root and root.Anchored then root.Anchored = false end
+            if root and cam then
+                pcall(function()
+                    if (cam.CFrame.Position - root.Position).Magnitude > 60 then
+                        cam.CameraType = Enum.CameraType.Custom
+                        cam.CameraSubject = hum
+                        cam.CFrame = CFrame.lookAt(root.Position + Vector3.new(0, 7, 12), root.Position + Vector3.new(0, 3, 0))
+                    end
+                end)
             end
         end
     end
@@ -5820,65 +5951,32 @@ end
     local function r10CamGuard(on)
         if not on then
             if r10CamConn then
-                pcall(function()
-                    r10CamConn:Disconnect()
-                end)
+                pcall(function() r10CamConn:Disconnect() end)
                 r10CamConn = nil
             end
             return
         end
-        if r10CamConn then
-            return
-        end
-        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function(dt)
-            pcall(function()
-                if not GetBool("free_cam", false) then
-                    r10Restore()
-                end
-                r10Controls()
-            end)
-            r10NextSweep = r10NextSweep - (dt or 0.016)
-            if r10NextSweep <= 0 then
-                r10NextSweep = 0.2
-                pcall(r10Sweep)
-                pcall(r10KillCutGuis)
+        if r10CamConn then return end
+        r10CamConn = track(HSN.RunService.RenderStepped:Connect(function()
+            if not HSN.antiCutRunning or GetBool("free_cam", false) then return end
+            if os.clock() <= r10CutsceneUntil then
+                pcall(r10Restore)
+                pcall(r10Controls)
             end
         end))
     end
     local function r10AntiCut(on)
-        HSN.antiCutRunning = on and true or false
+        HSN.antiCutRunning = on == true
         if on then
+            r10WatchPlayerUi(true)
             r10CamGuard(true)
-            if #r10CutConns == 0 then
-                local pg = waitForChild()
-                r10KillIn(pg)
-                r10Watch(pg)
-                pcall(function()
-                    r10KillIn(CoreGui)
-                    r10Watch(CoreGui)
-                end)
-                pcall(function()
-                    local rf = game:GetService("ReplicatedFirst")
-                    r10KillIn(rf)
-                    r10Watch(rf)
-                end)
-                pcall(function()
-                    r10KillIn(Workspace)
-                    r10Watch(Workspace)
-                end)
+            if r10CutsceneUntil > 0 then
+                pcall(r10Restore)
             end
-            pcall(r10Restore)
-            pcall(r10Sweep)
-            logLine("Anti Cutscene: ON", Color3.fromRGB(100, 255, 150))
+            logLine("Anti Cutscene: ON - scene UI only; game menus preserved.", Color3.fromRGB(100, 255, 150))
         else
             r10CamGuard(false)
-            for _, val in ipairs(r10CutConns) do
-                pcall(function()
-                    val:Disconnect()
-                end)
-            end
-            r10CutConns = {
-            }
+            r10WatchPlayerUi(false)
             logLine("Anti Cutscene: OFF", Color3.fromRGB(255, 200, 100))
         end
     end
@@ -6004,7 +6102,7 @@ end
             r10Boost(on)
         end, {
             ZIndex = 33,
-        })
+        }, "speed_function")
         local sl = New("TextButton", {
             Name = "SpeedSlider",
             Text = "",
@@ -6082,7 +6180,7 @@ end
             r10Fly(on)
         end, {
             ZIndex = 33,
-        })
+        }, "fly_function")
         local hide1 = New("TextButton", {
             Name = "HideQB1",
             Text = "x",
@@ -6288,7 +6386,7 @@ end
             if qB then
                 qB.Visible = on
             end
-        end)
+        end, nil, "quickbar1")
         local rotated, w2h = addSection(wlist, "Quick Bar 2", "Fast Teleport to Craft Machine/Taco Merchant", 2, 62)
         NewToggle(w2h, GetBool("quickbar2", false), function(on)
             SetBool("quickbar2", on)
@@ -6296,13 +6394,13 @@ end
             if visible then
                 visible.Visible = on
             end
-        end)
+        end, nil, "quickbar2")
         local boostCard, w3h = addSection(wlist, "Quick Bar 3", "COMING SOON...", 3, 62)
         NewToggle(w3h, GetBool("quickbar3", false), function(on)
             SetBool("quickbar3", on)
             qBVis[3] = on
             logLine("Quick Bar 3: COMING SOON...", Color3.fromRGB(255, 200, 100))
-        end)
+        end, nil, "quickbar3")
     end
     pcall(function()
         if typeof(getgenv) == "function" then
@@ -6319,7 +6417,7 @@ end
                 end,
                 find = r10Find,
                 antiCutOn = function()
-                    return #r10CutConns > 0
+                    return HSN.antiCutRunning == true
                 end,
                 cutNames = function()
                     local out = {
@@ -6378,6 +6476,30 @@ pages["Settings"] = function(arg)
         end
     end
     safe(function()
+        local themeCard, themeHeader = addSection(list, "Theme", "Choose the menu accent palette", 0, 62)
+        local themeButton = New("TextButton", {
+            Name = "ChristmasTheme",
+            ZIndex = 5,
+            Position = UDim2.new(1, -154, 0, 4),
+            Size = UDim2.fromOffset(136, 28),
+            BackgroundColor3 = Palette.Panel3,
+            BorderSizePixel = 0,
+            Font = Fonts.Bold,
+            TextSize = FontSizes.Caption,
+            TextColor3 = Palette.Text,
+            Text = ThemeName == "christmas" and "Christmas ✓" or "Christmas",
+            AutoButtonColor = true,
+            Parent = themeHeader,
+        })
+        AddCorner(14, themeButton)
+        track(themeButton.Activated:Connect(function()
+            local nextTheme = ThemeName == "christmas" and "dark" or "christmas"
+            SetSetting("theme", nextTheme)
+            setTheme(nextTheme)
+            themeButton.Text = nextTheme == "christmas" and "Christmas ✓" or "Christmas"
+        end))
+    end)
+    safe(function()
         local sizeCard, sizeHeader = addSection(list, "Menu Size", "Drag the slider - the window resizes right away", 1, 72)
         local sizeRow = New("Frame", {
             Name = "SizeRow",
@@ -6434,9 +6556,10 @@ pages["Settings"] = function(arg)
             trackKnob.Position = UDim2.new(t, 0, 0.5, 0)
             sizeValue.Text = tostring(math.floor(scale * 100 + 0.5)) .. "%"
         end
+        local dragScale = tonumber(SettingsStore.menu_scale) or 1
         local function applyScale(scale)
             scale = math.clamp(scale, MIN_SCALE, MAX_SCALE)
-            SetSetting("menu_scale", string.format("%.2f", scale))
+            dragScale = scale
             paintSize(scale)
             if typeof(relayout) == "function" then
                 pcall(relayout)
@@ -6484,6 +6607,9 @@ pages["Settings"] = function(arg)
             track(UserInputService.InputEnded:Connect(function(input)
                 local u = input.UserInputType
                 if u == Enum.UserInputType.MouseButton1 or u == Enum.UserInputType.Touch then
+                    if scaleTouching then
+                        SetSetting("menu_scale", string.format("%.2f", dragScale))
+                    end
                     scaleTouching = false
                 end
             end))
@@ -6497,7 +6623,7 @@ pages["Settings"] = function(arg)
             if typeof(reapplyTheme) == "function" then
                 pcall(reapplyTheme)
             end
-        end)
+        end, nil, "overhead")
     end)
     safe(function()
         local autoLoad, autoLoadHeader = addSection(list, "Auto Load", "Reload the script automatically after rejoin or server hop.", 3, 62)
@@ -6506,7 +6632,7 @@ pages["Settings"] = function(arg)
             pcall(function()
                 autoLoadQueue(val)
             end)
-        end)
+        end, nil, "auto_load")
     end)
     safe(function()
         local card = addSection(list, "About", "Settings are saved to HISANNO/settings.txt", 4, 76)
@@ -6547,80 +6673,28 @@ pages["Settings"] = function(arg)
     end)
 end
 do
-    local antiLagConn = nil
     local quality = nil
+    local getService
     local on = {
         on = false,
-        keys = {
-        },
+        keys = {},
         look = false,
         savedType = nil,
         conn = nil,
     }
-    local function isLagEffect(arg)
-        local ok, err = pcall(function()
-            return arg:IsA("ParticleEmitter") or arg:IsA("Trail") or arg:IsA("Smoke") or arg:IsA("Fire") or arg:IsA("Sparkles") or arg:IsA("Beam") or arg:IsA("Explosion") or arg:IsA("Texture") or arg:IsA("Decal") or arg:IsA("Sound") or arg:IsA("PointLight") or arg:IsA("SpotLight") or arg:IsA("SurfaceLight") or arg:IsA("SpecialMesh") or arg:IsA("ForceField") or arg:IsA("BlurEffect") or arg:IsA("BloomEffect") or arg:IsA("DepthOfFieldEffect") or arg:IsA("ChromaticAbberration")
-        end)
-        return ok and err
-    end
-    local function destroy()
-        local num = 0
-        pcall(function()
-            for key, val in ipairs(Workspace:GetDescendants()) do
-                if isLagEffect(val) then
-                    pcall(function()
-                        val:Destroy()
-                    end)
-                    num = num + 1
-                else
-                    pcall(function()
-                        if val:IsA("BasePart") then
-                            val.CastShadow = false
-                        end
-                    end)
-                end
-            end
-            local result = Workspace:FindFirstChildOfClass("Terrain")
-            if result then
-                pcall(function()
-                    result.WaterWaveSize = 0
-                    result.WaterWaveSpeed = 0
-                    result.WaterReflectance = 0
-                    result.WaterTransparency = 1
-                    result.Decoration = false
-                end)
-            end
-        end)
-        return num
-    end
     local function setAntiLag(arg)
+        local shouldRun = arg == true or GetBool("ultra", false)
+        if getService then
+            getService(shouldRun, GetBool("ultra", false))
+        end
         if arg then
-            local result = destroy()
-            if not antiLagConn then
-                antiLagConn = track(Workspace.DescendantAdded:Connect(function(val)
-                    task.spawn(function()
-                        pcall(function()
-                            if isLagEffect(val) then
-                                val:Destroy()
-                            elseif val:IsA("BasePart") then
-                                val.CastShadow = false
-                            end
-                        end)
-                    end)
-                end))
-            end
-            logLine("Anti-Lag on - cleaned " .. result .. " effects.", Color3.fromRGB(100, 255, 150))
+            logLine("Anti-Lag on - full visual cleanup active.", Color3.fromRGB(100, 255, 150))
         else
-            if antiLagConn then
-                pcall(function()
-                    antiLagConn:Disconnect()
-                end)
-                antiLagConn = nil
-            end
-            logLine("Anti-Lag off.", Color3.fromRGB(200, 220, 255))
+            logLine("Anti-Lag off." .. (shouldRun and " ULTRA MODE is still active." or ""), Color3.fromRGB(200, 220, 255))
         end
     end
     local ultraOn = false
+    local ultraMode = false
     local parts = nil
     local ultraConn = nil
     local lightingConn = nil
@@ -6654,28 +6728,162 @@ do
         ShirtGraphic = true,
         BlockMesh = true,
         CylinderMesh = true,
-        BillboardGui = true,
-        SurfaceGui = true,
         SelectionBox = true,
         SelectionSphere = true,
         Clouds = true,
+        SurfaceAppearance = true,
+        Accessory = true,
+        CharacterMesh = true,
+        WrapLayer = true,
+        WrapTarget = true,
     }
-    local function runCleanup()
+    local antiLagMap = {
+        ParticleEmitter = true, Trail = true, Smoke = true, Fire = true,
+        Sparkles = true, Beam = true, Texture = true, Decal = true,
+        PointLight = true, SpotLight = true, SurfaceLight = true,
+        ForceField = true, BlurEffect = true, BloomEffect = true,
+        SunRaysEffect = true, ColorCorrectionEffect = true,
+        DepthOfFieldEffect = true, ChromaticAberrationEffect = true,
+        Atmosphere = true, Sky = true, Explosion = true, Clouds = true,
+        SurfaceAppearance = true,
+    }
+    local function isHISANNOObject(obj)
+        while obj do
+            if obj.Name == "HISANNO_UI" or obj.Name == "HisannoOverhead" then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
+    local function isDiceMenuObject(obj)
+        while obj do
+            if string.find(string.lower(obj.Name), "dice", 1, true) then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
+    local function isProtectedGameGui(obj)
+        while obj do
+            -- ULTRA may simplify world visuals, but never strip GUI trees; doing
+            -- so made in-game menus invisible or unusable. This includes Settings,
+            -- AutoRoll, and AutoDelete without changing any of their behavior.
+            if obj:IsA("ScreenGui") or obj:IsA("SurfaceGui") or obj:IsA("BillboardGui") then
+                return true
+            end
+            local name = string.lower(obj.Name)
+            local compactName = string.gsub(name, "[^%w]", "")
+            if string.find(name, "settings", 1, true)
+                or string.find(compactName, "autoroll", 1, true)
+                or string.find(compactName, "autodelete", 1, true) then
+                return true
+            end
+            obj = obj.Parent
+        end
+        return false
+    end
+    local function sanitizeUltraGui(obj)
+        if not ultraOn or not ultraMode or not obj or isHISANNOObject(obj) or isDiceMenuObject(obj) or isProtectedGameGui(obj) then return end
+        if not parts then return end
+        if obj:IsA("UIGradient") then
+            local saved = parts.gui[obj] or {}
+            if saved.Enabled == nil then saved.Enabled = obj.Enabled end
+            parts.gui[obj] = saved
+            pcall(function() obj.Enabled = false end)
+            return
+        elseif obj:IsA("UIScale") then
+            local saved = parts.gui[obj] or {}
+            if saved.Scale == nil then saved.Scale = obj.Scale end
+            parts.gui[obj] = saved
+            pcall(function() obj.Scale = 1 end)
+            return
+        elseif not obj:IsA("GuiObject") then
+            return
+        end
+        local saved = parts.gui[obj] or {}
+        pcall(function()
+            if saved.BackgroundColor3 == nil then saved.BackgroundColor3 = obj.BackgroundColor3 end
+            if saved.BackgroundTransparency == nil then saved.BackgroundTransparency = obj.BackgroundTransparency end
+        end)
+        if obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
+            pcall(function()
+                if saved.Image == nil then saved.Image = obj.Image end
+                if saved.ImageColor3 == nil then saved.ImageColor3 = obj.ImageColor3 end
+                obj.Image = ""
+                obj.ImageColor3 = Color3.fromRGB(150, 150, 150)
+            end)
+        end
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+            pcall(function()
+                if saved.TextColor3 == nil then saved.TextColor3 = obj.TextColor3 end
+                obj.TextColor3 = Color3.fromRGB(205, 205, 205)
+            end)
+        end
+        pcall(function()
+            obj.BackgroundColor3 = Color3.fromRGB(112, 112, 112)
+        end)
+        parts.gui[obj] = saved
+    end
+    local function stopAnimator(animator)
+        if not ultraOn or not animator or not animator:IsA("Animator") or not parts then return end
+        parts.animators = parts.animators or setmetatable({}, { __mode = "k" })
+        if parts.animators[animator] then return end
+        pcall(function()
+            for _, animationTrack in ipairs(animator:GetPlayingAnimationTracks()) do
+                pcall(function() animationTrack:Stop(0) end)
+            end
+        end)
+        pcall(function()
+            parts.animators[animator] = animator.AnimationPlayed:Connect(function(animationTrack)
+                if ultraOn then pcall(function() animationTrack:Stop(0) end) end
+            end)
+        end)
+    end
+    local function restoreUltraGui()
+        if not parts then return end
+        for obj, saved in pairs(parts.gui or {}) do
+            if obj and obj.Parent then
+                pcall(function()
+                    if saved.Enabled ~= nil then obj.Enabled = saved.Enabled end
+                    if saved.Scale ~= nil then obj.Scale = saved.Scale end
+                    if saved.BackgroundColor3 then obj.BackgroundColor3 = saved.BackgroundColor3 end
+                    if saved.BackgroundTransparency ~= nil then obj.BackgroundTransparency = saved.BackgroundTransparency end
+                    if saved.Image ~= nil then obj.Image = saved.Image end
+                    if saved.ImageColor3 then obj.ImageColor3 = saved.ImageColor3 end
+                    if saved.TextColor3 then obj.TextColor3 = saved.TextColor3 end
+                end)
+            end
+        end
+        for _, connection in pairs(parts.animators or {}) do pcall(function() connection:Disconnect() end) end
+        parts.gui = setmetatable({}, { __mode = "k" })
+        parts.animators = setmetatable({}, { __mode = "k" })
+    end
+    local function runCleanup(useUltra)
         local num = 0
+        local activeMap = useUltra and stripMap or antiLagMap
         pcall(function()
             for key, val in ipairs(Workspace:GetDescendants()) do
                 if val.Name ~= "HisannoOverhead" then
-                    if stripMap[val.ClassName] then
+                    if activeMap[val.ClassName] and not (useUltra and isProtectedGameGui(val)) then
                         pcall(function()
                             val:Destroy()
                         end)
                         num = num + 1
+                    elseif useUltra and (val:IsA("UIGradient") or val:IsA("UIScale") or val:IsA("GuiObject")) then
+                        sanitizeUltraGui(val)
+                    elseif val:IsA("Animator") then
+                        stopAnimator(val)
                     elseif parts and val:IsA("BasePart") then
                         pcall(function()
                             local st = parts.parts[val]
                             if not st then
                                 st = {
                                     cs = val.CastShadow,
+                                    material = val.Material,
+                                    color = val.Color,
+                                    reflectance = val.Reflectance,
                                 }
                                 if val.ClassName == "MeshPart" then
                                     st.tid = val.TextureID
@@ -6684,7 +6892,9 @@ do
                             end
                             val.CastShadow = false
                             pcall(function()
+                                val.Material = Enum.Material.SmoothPlastic
                                 val.Reflectance = 0
+                                if useUltra then val.Color = Color3.fromRGB(128, 128, 128) end
                             end)
                             pcall(function()
                                 if val.ClassName == "MeshPart" then
@@ -6692,6 +6902,14 @@ do
                                 end
                             end)
                         end)
+                    end
+                end
+            end
+            if useUltra then
+                local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+                if playerGui then
+                    for _, guiObject in ipairs(playerGui:GetDescendants()) do
+                        sanitizeUltraGui(guiObject)
                     end
                 end
             end
@@ -6715,7 +6933,7 @@ do
                 end)
             end
             for key, val in ipairs(game:GetService("Lighting"):GetDescendants()) do
-                if stripMap[val.ClassName] then
+                if activeMap[val.ClassName] and not (useUltra and isProtectedGameGui(val)) then
                     pcall(function()
                         val:Destroy()
                     end)
@@ -6725,41 +6943,61 @@ do
         end)
         return num
     end
-    local function getService(arg)
+    getService = function(arg, useUltra)
         arg = (arg == true)
-        if arg == ultraOn then
-            return 
+        useUltra = arg and useUltra == true
+        if arg == ultraOn and (not arg or useUltra == ultraMode) then
+            return
         end
+        local wasOn = ultraOn
         ultraOn = arg
         if arg then
-            parts = {
+            if not wasOn then
                 parts = {
-                },
-                terrain = nil,
-                quality = nil,
-                shadows = nil,
-            }
+                    parts = setmetatable({}, { __mode = "k" }),
+                    gui = setmetatable({}, { __mode = "k" }),
+                    animators = setmetatable({}, { __mode = "k" }),
+                    terrain = nil,
+                    quality = nil,
+                    shadows = nil,
+                }
             pcall(function()
                 parts.quality = settings().Rendering.QualityLevel
+                parts.meshDetail = settings().Rendering.MeshPartDetailLevel
             end)
             pcall(function()
-                parts.shadows = game:GetService("Lighting").GlobalShadows
+                local lighting = game:GetService("Lighting")
+                parts.shadows = lighting.GlobalShadows
+                parts.lighting = {
+                    Brightness = lighting.Brightness,
+                    FogStart = lighting.FogStart,
+                    FogEnd = lighting.FogEnd,
+                    ExposureCompensation = lighting.ExposureCompensation,
+                    ShadowSoftness = lighting.ShadowSoftness,
+                    EnvironmentDiffuseScale = lighting.EnvironmentDiffuseScale,
+                    EnvironmentSpecularScale = lighting.EnvironmentSpecularScale,
+                }
             end)
-            task.spawn(function()
-                while ultraOn do
-                    task.wait(3)
-                    pcall(runCleanup)
-                end
-            end)
-            local result = runCleanup()
+            end
+            if wasOn and ultraMode and not useUltra then
+                restoreUltraGui()
+            end
+            ultraMode = useUltra
+            -- Anti-Lag removes effects; ULTRA also freezes model/UI animation and strips textures into grayscale.
+            local result = runCleanup(ultraMode)
             if not ultraConn then
                 ultraConn = track(Workspace.DescendantAdded:Connect(function(arg)
-                    task.spawn(function()
+                    task.defer(function()
                         pcall(function()
                             if arg.Name == "HisannoOverhead" then
                                 return 
                             end
-                            if stripMap[arg.ClassName] then
+                            if arg:IsA("Animator") then
+                                stopAnimator(arg)
+                            elseif ultraMode and (arg:IsA("UIGradient") or arg:IsA("UIScale") or arg:IsA("GuiObject")) then
+                                sanitizeUltraGui(arg)
+                            elseif ((ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]))
+                                and not (ultraMode and isProtectedGameGui(arg)) then
                                 arg:Destroy()
                             elseif parts and arg:IsA("BasePart") then
                                 pcall(function()
@@ -6767,6 +7005,9 @@ do
                                     if not st then
                                         st = {
                                             cs = arg.CastShadow,
+                                            material = arg.Material,
+                                            color = arg.Color,
+                                            reflectance = arg.Reflectance,
                                         }
                                         if arg.ClassName == "MeshPart" then
                                             st.tid = arg.TextureID
@@ -6775,7 +7016,9 @@ do
                                     end
                                     arg.CastShadow = false
                                     pcall(function()
+                                        arg.Material = Enum.Material.SmoothPlastic
                                         arg.Reflectance = 0
+                                        if ultraMode then arg.Color = Color3.fromRGB(128, 128, 128) end
                                     end)
                                     pcall(function()
                                         if arg.ClassName == "MeshPart" then
@@ -6788,14 +7031,21 @@ do
                     end)
                 end))
                 lightingConn = track(game:GetService("Lighting").DescendantAdded:Connect(function(arg)
-                    task.spawn(function()
+                    task.defer(function()
                         pcall(function()
-                            if stripMap[arg.ClassName] then
+                            if ((ultraMode and stripMap[arg.ClassName]) or (not ultraMode and antiLagMap[arg.ClassName]))
+                                and not (ultraMode and isProtectedGameGui(arg)) then
                                 arg:Destroy()
                             end
                         end)
                     end)
                 end))
+                local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+                if playerGui then
+                    parts.guiWatcher = track(playerGui.DescendantAdded:Connect(function(obj)
+                        task.defer(function() sanitizeUltraGui(obj) end)
+                    end))
+                end
             end
             pcall(function()
                 local ulLight = game:GetService("Lighting")
@@ -6817,7 +7067,7 @@ do
             pcall(function()
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
             end)
-            logLine("ULTRA MODE on - stripped " .. result .. " laggy objects, watching events.", Color3.fromRGB(255, 140, 100))
+            logLine((ultraMode and "ULTRA MODE" or "Anti-Lag") .. " on - stripped " .. result .. " visual objects, watching events.", Color3.fromRGB(255, 140, 100))
         else
             if ultraConn then
                 pcall(function()
@@ -6831,7 +7081,9 @@ do
                 end)
                 lightingConn = nil
             end
+            ultraMode = false
             if parts then
+                restoreUltraGui()
                 pcall(function()
                     if parts.shadows ~= nil then
                         game:GetService("Lighting").GlobalShadows = parts.shadows
@@ -6839,12 +7091,28 @@ do
                     if parts.quality ~= nil then
                         settings().Rendering.QualityLevel = parts.quality
                     end
+                    if parts.meshDetail ~= nil then
+                        settings().Rendering.MeshPartDetailLevel = parts.meshDetail
+                    end
+                    if parts.lighting then
+                        local lighting = game:GetService("Lighting")
+                        for property, value in pairs(parts.lighting) do
+                            pcall(function()
+                                lighting[property] = value
+                            end)
+                        end
+                    end
                 end)
                 pcall(function()
                     for val, cs in pairs(parts.parts) do
                         pcall(function()
                             if val.Parent then
                                 val.CastShadow = cs.cs
+                                if cs.material ~= nil then
+                                    val.Material = cs.material
+                                end
+                                if cs.color ~= nil then val.Color = cs.color end
+                                if cs.reflectance ~= nil then val.Reflectance = cs.reflectance end
                                 if cs.tid ~= nil and val.ClassName == "MeshPart" then
                                     val.TextureID = cs.tid
                                 end
@@ -6870,83 +7138,59 @@ do
         end
     end
     local function setFpsBoost(arg)
-        local result = game:GetService("Lighting")
+        local lighting = game:GetService("Lighting")
         if arg then
-            if quality then
-                return 
-            end
-            quality = {
-            }
+            if quality then return end
+            quality = { effects = setmetatable({}, { __mode = "k" }) }
             pcall(function()
                 quality.quality = settings().Rendering.QualityLevel
                 settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
             end)
             pcall(function()
-                quality.mesh = settings().Rendering.MeshPartDetail
-                settings().Rendering.MeshPartDetail = Enum.MeshDetailLevel.Low
+                quality.meshDetail = settings().Rendering.MeshPartDetailLevel
+                settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level01
             end)
             pcall(function()
-                quality.shadows = result.GlobalShadows
-                result.GlobalShadows = false
-                quality.brightness = result.Brightness
-                result.Brightness = 3
-                quality.fogEnd = result.FogEnd
-                result.FogEnd = 100000
-                quality.ambient = result.Ambient
-                result.Ambient = Color3.fromRGB(255, 255, 255)
-                quality.outdoor = result.OutdoorAmbient
-                result.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
-                quality.clockTime = result.ClockTime
-                result.ClockTime = 12
-                quality.envDiffuse = result.EnvironmentDiffuseScale
-                result.EnvironmentDiffuseScale = 0
-                quality.envSpecular = result.EnvironmentSpecularScale
-                result.EnvironmentSpecularScale = 0
+                quality.shadows = lighting.GlobalShadows
+                lighting.GlobalShadows = false
             end)
-            pcall(function()
-                for key, val in ipairs(result:GetChildren()) do
-                    if val:IsA("PostEffect") or val:IsA("Sky") or val:IsA("Atmosphere") or val:IsA("Clouds") then
-                        val:Destroy()
-                    end
+            -- Disable expensive post-processing temporarily; never destroy effects
+            -- or force fullbright, and restore each effect to its prior state.
+            local function disablePostEffect(effect)
+                if not quality or not effect or not effect:IsA("PostEffect") then return end
+                if quality.effects[effect] == nil then
+                    quality.effects[effect] = effect.Enabled
                 end
-            end)
-            logLine("FPS Boost applied - graphics lowered (Fullbright / Low Graphics).", Color3.fromRGB(100, 255, 150))
-        else
-            if not quality then
-                return 
+                effect.Enabled = false
             end
             pcall(function()
-                settings().Rendering.QualityLevel = quality.quality or Enum.QualityLevel.Automatic
-                settings().Rendering.MeshPartDetail = quality.mesh or Enum.MeshDetailLevel.Automatic
+                for _, effect in ipairs(lighting:GetDescendants()) do
+                    disablePostEffect(effect)
+                end
             end)
+            quality.effectConn = track(lighting.DescendantAdded:Connect(function(effect)
+                task.defer(function()
+                    if quality then pcall(disablePostEffect, effect) end
+                end)
+            end))
+            logLine("FPS Boost on - rendering quality and shadows reduced.", Color3.fromRGB(100, 255, 150))
+        else
+            if not quality then return end
+            if quality.effectConn then
+                pcall(function() quality.effectConn:Disconnect() end)
+            end
             pcall(function()
-                if quality.shadows ~= nil then
-                    result.GlobalShadows = quality.shadows
-                end
-                if quality.brightness then
-                    result.Brightness = quality.brightness
-                end
-                if quality.fogEnd then
-                    result.FogEnd = quality.fogEnd
-                end
-                if quality.ambient then
-                    result.Ambient = quality.ambient
-                end
-                if quality.outdoor then
-                    result.OutdoorAmbient = quality.outdoor
-                end
-                if quality.clockTime then
-                    result.ClockTime = quality.clockTime
-                end
-                if quality.envDiffuse then
-                    result.EnvironmentDiffuseScale = quality.envDiffuse
-                end
-                if quality.envSpecular then
-                    result.EnvironmentSpecularScale = quality.envSpecular
-                end
+                if quality.quality ~= nil then settings().Rendering.QualityLevel = quality.quality end
+                if quality.meshDetail ~= nil then settings().Rendering.MeshPartDetailLevel = quality.meshDetail end
+                if quality.shadows ~= nil then lighting.GlobalShadows = quality.shadows end
             end)
+            for effect, enabled in pairs(quality.effects or {}) do
+                if effect and effect.Parent then
+                    pcall(function() effect.Enabled = enabled end)
+                end
+            end
             quality = nil
-            logLine("FPS Boost off - graphics restored.", Color3.fromRGB(200, 220, 255))
+            logLine("FPS Boost off - previous graphics restored.", Color3.fromRGB(200, 220, 255))
         end
     end
     local function setFpsUnlock(arg)
@@ -7271,26 +7515,26 @@ do
             Parent = scroll,
         })
         local perfCard, perfHeader = addSection(scroll, "Performance", "Anti-lag, textures, shadows and FPS - everything in one place", 1, 232)
-        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Removes particles, decals and shadows that cause lag", 74)
+        local lagRow = addRow(perfCard, 42, "Anti-Lag", "Removes effects and textures; keeps cleaning new objects live", 74)
         NewToggle(lagRow, GetBool("anti_lag", false), function(arg)
             setAntiLag(arg)
             SetBool("anti_lag", arg)
-        end)
-        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Strips ALL effects, textures and part GUIs live", 74)
+        end, nil, "anti_lag")
+        local ultraRow = addRow(perfCard, 76, "ULTRA MODE", "Reduces world visuals and animations; keeps game menus intact", 74)
         NewToggle(ultraRow, GetBool("ultra", false), function(arg)
-            getService(arg)
+            getService(arg or GetBool("anti_lag", false), arg)
             SetBool("ultra", arg)
-        end)
-        local boostRow = addRow(perfCard, 110, "FPS Boost", "Lower graphics quality and fullbright for more FPS", 74)
+        end, nil, "ultra")
+        local boostRow = addRow(perfCard, 110, "FPS Boost", "Reduce render quality and disable post-effects", 74)
         NewToggle(boostRow, GetBool("fps_boost", false), function(arg)
             setFpsBoost(arg)
             SetBool("fps_boost", arg)
-        end)
+        end, nil, "fps_boost")
         local unlockRow = addRow(perfCard, 144, "FPS Unlocker", "Removes the 60 FPS cap (needs executor support)", 74)
         NewToggle(unlockRow, GetBool("fps_unlock", false), function(arg)
             setFpsUnlock(arg)
             SetBool("fps_unlock", arg)
-        end)
+        end, nil, "fps_unlock")
         local cleanRow = addRow(perfCard, 178, "Clean Now", "Run the lag cleanup once", 96)
         local cleanBtn = addBtn(cleanRow, "CLEAN", -12, 58)
         track(cleanBtn.MouseButton1Click:Connect(function()
@@ -7326,7 +7570,7 @@ do
         NewToggle(freeCamHeader, false, function(arg)
             findFirstChildOfClass(arg)
             SetBool("free_cam", arg)
-        end)
+        end, nil, "free_cam")
         NewLabel("WASD + QE to fly, hold right mouse to look around. Shift is slow.", {
             Position = UDim2.fromOffset(14, 44),
             Size = UDim2.new(1, -28, 0, 14),
@@ -7339,7 +7583,7 @@ do
         NewToggle(cutsceneHeader, cutSceneOn, function(acs)
             pages["r10_anti"](acs)
             SetBool("anti_cutscene", acs)
-        end)
+        end, nil, "anti_cutscene")
         if cutSceneOn then
             task.spawn(function()
                 task.wait(0.4)
@@ -7359,7 +7603,7 @@ do
         end)
         pcall(function()
             if GetBool("ultra", false) then
-                getService(true)
+                getService(true, true)
             end
         end)
         pcall(function()
@@ -7579,7 +7823,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("small")
         end
-    end)
+    end, nil, "server_small")
     local card, parent = addSection(srvScroll, "Server Hop", "Hop servers to catch codes early.", 2, 62)
     NewToggle(parent, false, function(on)
         srvSave("hop", on)
@@ -7588,7 +7832,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("hop")
         end
-    end)
+    end, nil, "server_hop")
     local serverCard, newToggle = addSection(srvScroll, "Normal Server", "Nearest server, zero delay - first for codes.", 3, 62)
     NewToggle(newToggle, false, function(on)
         srvSave("normal", on)
@@ -7597,7 +7841,7 @@ pages["Server"] = function(srvFrame)
         else
             srvStop("normal")
         end
-    end)
+    end, nil, "server_normal")
 end
 local function layoutSections(root)
     pcall(function()
@@ -7779,10 +8023,12 @@ local pillBtn = New("TextButton", {
     Visible = false,
     Parent = absoluteSize,
 })
+HSN.pillBtn = pillBtn
 AddCorner(999, pillBtn)
 AddStroke(Palette.Accent, 1.2, 0.2, pillBtn)
 HSN.markFrame = New("Frame", {
     Size = UDim2.fromOffset(36, 36),
+    ClipsDescendants = true,
     BackgroundColor3 = Palette.Panel2,
     BorderSizePixel = 0,
     Parent = pillBtn,
@@ -7817,6 +8063,7 @@ HSN.discordLabel = NewLabel(Config.Discord, {
     TextColor3 = Palette.Accent2,
     Parent = pillBtn,
 })
+AddTextShine(HSN.discordLabel)
 local iconBtn = New("TextButton", {
     Name = "CollapsedIcon",
     Text = "",
@@ -7852,7 +8099,8 @@ layoutChildren = function()
     local num, markW = math.floor(200 * clamped), math.floor(48 * clamped)
     pillBtn.Size = UDim2.fromOffset(num, markW)
     fromOffset = clampMid(format * (result.X - num), 0, result.X - num)
-    pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, result.Y - markW)
+    local maxPillY = result.Y - markW
+    pillPosY = clampMid(pillY * (result.Y - markW) - 28, 0, maxPillY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
     local markSize = math.floor(36 * clamped)
     HSN.markFrame.Size = UDim2.fromOffset(markSize, markSize)
@@ -7940,9 +8188,6 @@ local function relayoutBody()
         label.Visible = false
         card.Visible = false
         HSN.dragHint.Visible = false
-        if HSN.searchBox then
-            HSN.searchBox.Visible = false
-        end
         scroll.Position = UDim2.fromOffset(6, 0)
         scroll.Size = UDim2.new(1, -12, 1, 0)
         scroll.CanvasPosition = Vector2.new(0, 0)
@@ -7978,11 +8223,8 @@ local function relayoutBody()
         label.Visible = true
         card.Visible = true
         HSN.dragHint.Visible = false
-        if HSN.searchBox then
-            HSN.searchBox.Visible = true
-        end
-        scroll.Position = UDim2.fromOffset(10, 84)
-        scroll.Size = UDim2.new(1, -18, 1, -84 - 74)
+        scroll.Position = UDim2.fromOffset(10, 86)
+        scroll.Size = UDim2.new(1, -18, 1, -86 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -8008,18 +8250,22 @@ local function relayoutBody()
     end
     for key, val in pairs(HSN.navItems) do
         if flag then
-            val.Button.Size = UDim2.fromOffset(118, 34)
-            val.Icon.Visible = false
-            val.Label.Position = UDim2.new(0, 0, 0, 0)
-            val.Label.Size = UDim2.new(1, 0, 1, 0)
-            val.Label.TextXAlignment = Enum.TextXAlignment.Center
+            val.Button.Size = UDim2.fromOffset(124, 38)
+            val.Icon.Visible = true
+            val.Icon.Position = UDim2.new(0, 8, 0.5, -11)
+            val.Icon.Size = UDim2.fromOffset(22, 22)
+            val.Label.Position = UDim2.new(0, 36, 0, 0)
+            val.Label.Size = UDim2.new(1, -39, 1, 0)
+            val.Label.TextXAlignment = Enum.TextXAlignment.Left
             if val.Badge then
                 val.Badge.Visible = false
             end
         else
-            val.Button.Size = UDim2.new(1, -10, 0, 40)
+            val.Button.Size = UDim2.new(1, -10, 0, 44)
             val.Icon.Visible = true
-            val.Label.Position = UDim2.new(0, 40, 0, 0)
+            val.Icon.Size = UDim2.fromOffset(23, 23)
+            val.Icon.Position = UDim2.new(0, 12, 0.5, -11)
+            val.Label.Position = UDim2.new(0, 44, 0, 0)
             val.Label.Size = UDim2.new(1, val.Badge and -108 or -56, 1, 0)
             val.Label.TextXAlignment = Enum.TextXAlignment.Left
             if val.Badge then
@@ -8113,19 +8359,16 @@ setMode = function(arg)
         iconBtn.Visible = false
         task.defer(function()
             local page = HSN.home[pageName]
-            if not page then
-                return
-            end
-            pcall(function()
-                for _, node in ipairs(page:GetDescendants()) do
-                    if node.ClassName == "ScrollingFrame" then
-                        node.CanvasPosition = Vector2.new(0, 0)
-                    end
-                end
-                page.Visible = false
-                task.wait()
+            if page then
                 page.Visible = true
-            end)
+                pcall(function()
+                    for _, node in ipairs(page:GetDescendants()) do
+                        if node:IsA("ScrollingFrame") then
+                            node.CanvasPosition = Vector2.new(0, 0)
+                        end
+                    end
+                end)
+            end
         end)
     elseif arg == "pill" then
         shrinkMenu()
@@ -8148,9 +8391,9 @@ setMode = function(arg)
     end
 end
 gotoPage = function(arg)
-    if arg == pageName and HSN.home[arg] and HSN.home[arg].Visible then
-        return 
-    end
+    -- Always refresh, even when the selected page is already active. Home is
+    -- initially marked visible, so an early return here skipped its first
+    -- layout pass and produced the blank-page-until-reopen bug.
     local val = HSN.home[pageName]
     if val then
         val.Visible = false
@@ -8161,31 +8404,42 @@ gotoPage = function(arg)
         setNavActive(key, key == arg)
     end
     local visible = HSN.home[arg]
-    if visible and HSN.applySearch then
-        pcall(HSN.applySearch, HSN.searchQuery or "")
-    end
     if visible then
-        pcall(function()
-            for _, node in ipairs(visible:GetDescendants()) do
-                if node.ClassName == "ScrollingFrame" then
-                    node.CanvasPosition = Vector2.new(0, 0)
-                end
-            end
-        end)
+        -- Show immediately so the main menu never collapses to an empty shell
+        -- while the deferred size/scroll recalculation runs.
         visible.Visible = true
-        visible.Position = UDim2.fromOffset(14, 0)
-        PlayTween(visible, HSN.TweenSlow, {
-            Position = UDim2.fromOffset(0, 0),
-        })
+        visible.Position = UDim2.fromOffset(0, 0)
+        visible.Size = UDim2.fromScale(1, 1)
     end
     task.defer(function()
-        pcall(relayout)
+        if pageName ~= arg then
+            return
+        end
+        -- Keep pages hidden until their final parent and bounds are ready.
+        -- Showing a frame before Roblox recalculates its descendants caused
+        -- the first visit to render blank; reopening happened to trigger it.
+        pcall(ensureStructure)
+        for _, page in pairs(HSN.home) do
+            if page then
+                page.Visible = false
+            end
+        end
         if not visible then
             return
         end
+        visible.Position = UDim2.fromOffset(0, 0)
+        visible.Size = UDim2.fromScale(1, 1)
+        pcall(function()
+            if visible:IsA("ScrollingFrame") then
+                visible.CanvasPosition = Vector2.new(0, 0)
+                visible.AutomaticCanvasSize = Enum.AutomaticSize.None
+            end
+        end)
+        -- Relayout is a viewport responsibility. Running it on navigation
+        -- repositions the Home hero/Features card when unrelated tabs open.
         pcall(function()
             for _, node in ipairs(visible:GetDescendants()) do
-                if node.ClassName == "ScrollingFrame" then
+                if node:IsA("ScrollingFrame") then
                     node.AutomaticCanvasSize = Enum.AutomaticSize.None
                     node.AutomaticCanvasSize = Enum.AutomaticSize.Y
                     node.CanvasPosition = Vector2.new(0, 0)
@@ -8193,6 +8447,10 @@ gotoPage = function(arg)
             end
         end)
         pcall(normalizeScrolls, visible)
+        if pageName == arg and visible.Parent then
+            visible.Visible = true
+            pcall(normalizeScrolls, visible)
+        end
     end)
 end
 HSN.home.Home.Visible = true
@@ -8209,7 +8467,8 @@ makeDraggable(pillBtn, function()
 end, function(arg, deltaY)
     local result = y()
     fromOffset = clampMid(savedX + arg, 0, result.X - pillBtn.Size.X.Offset)
-    pillPosY = clampMid(savedY + deltaY, 0, result.Y - pillBtn.Size.Y.Offset)
+    local maxY = result.Y - pillBtn.Size.Y.Offset
+    pillPosY = clampMid(savedY + deltaY, 0, maxY)
     pillBtn.Position = UDim2.fromOffset(fromOffset, pillPosY)
 end, function(arg)
     if not arg then
@@ -8314,6 +8573,64 @@ if typeof(getgenv) == "function" then
     end
 end
 imgWait = 0
+-- Re-apply rounded corners after the host place finishes its own GUI pass.
+-- Some places rewrite GUI appearance shortly after PlayerGui is created.
+local cornerWatches = setmetatable({}, { __mode = "k" })
+local ensureRoundedObject
+ensureRoundedObject = function(node)
+    if not node or not node:IsA("GuiObject") then
+        return
+    end
+    local isButton = node:IsA("GuiButton")
+    local isPanel = node:IsA("Frame") or node:IsA("TextLabel") or node:IsA("ImageLabel")
+    local size = node.AbsoluteSize
+    isPanel = isPanel and node.BackgroundTransparency < 0.95 and math.min(size.X, size.Y) >= 14
+    if not isButton and not isPanel then
+        return
+    end
+    local targetRadius = isButton and 10 or (math.min(size.X, size.Y) >= 54 and 12 or 8)
+    local corner = node:FindFirstChildOfClass("UICorner")
+    if not corner then
+        corner = AddCorner(targetRadius, node)
+    elseif corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < targetRadius then
+        corner.CornerRadius = UDim.new(0, targetRadius)
+    end
+    if not cornerWatches[node] then
+        cornerWatches[node] = true
+        track(node.ChildRemoved:Connect(function(child)
+            if child:IsA("UICorner") then
+                task.defer(function()
+                    if node.Parent then
+                        ensureRoundedObject(node)
+                    end
+                end)
+            end
+        end))
+    end
+    if corner and not cornerWatches[corner] then
+        cornerWatches[corner] = true
+        track(corner:GetPropertyChangedSignal("CornerRadius"):Connect(function()
+            if corner.Parent == node and corner.CornerRadius.Scale == 0 and corner.CornerRadius.Offset < targetRadius then
+                corner.CornerRadius = UDim.new(0, targetRadius)
+            end
+        end))
+    end
+end
+local function ensureRoundedButtons()
+    pcall(function()
+        for _, node in ipairs(absoluteSize:GetDescendants()) do
+            ensureRoundedObject(node)
+        end
+    end)
+end
+track(absoluteSize.DescendantAdded:Connect(function(node)
+    task.defer(function()
+        ensureRoundedObject(node)
+    end)
+end))
+task.defer(ensureRoundedButtons)
+task.delay(0.8, ensureRoundedButtons)
+task.delay(2.5, ensureRoundedButtons)
 stage("ready")
 -- self heal: if the body ever ends up with no room (executor quirks, late camera,
 -- a resize during boot), the panels would collapse into the corner. Re-layout instead.
