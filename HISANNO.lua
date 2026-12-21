@@ -861,7 +861,8 @@ local function httpGet(arg)
             local ok, err = pcall(function()
                 return game:HttpGet(baseUrl .. arg)
             end)
-            if ok and typeof(err) == "string" and #err > 512 then
+            -- Small valid PNG UI icons can be well under 512 bytes.
+            if ok and typeof(err) == "string" and #err > 64 then
                 local b1, b2 = string.byte(err, 1), string.byte(err, 2)
                 local isPng = b1 == 137 and b2 == 80
                 local isJpeg = b1 == 255 and b2 == 216
@@ -4782,36 +4783,32 @@ local function addSection(arg, text, subtitle, order, new, iconFile)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.new(1, -52, 1, 0),
+        Size = UDim2.new(1, -86, 1, 0),
         ZIndex = 3,
         Parent = frame,
     })
-    local disclosureBar = New("Frame", {
-        Name = "DisclosureHorizontal",
-        BackgroundColor3 = Palette.Muted,
+    local disclosureButton = New("TextButton", {
+        Name = "CollapseExpandButton",
+        Text = "><",
+        AutoButtonColor = true,
+        BackgroundColor3 = Palette.Panel2,
+        BackgroundTransparency = 0.12,
         BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -55, 0.5, 0),
-        Size = UDim2.fromOffset(10, 2),
-        ZIndex = 4,
+        Position = UDim2.new(1, -82, 0.5, -12),
+        Size = UDim2.fromOffset(30, 24),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Body,
+        TextColor3 = Palette.Accent2,
+        ZIndex = 5,
         Parent = frame,
     })
-    AddCorner(1, disclosureBar)
-    local disclosureVertical = New("Frame", {
-        Name = "DisclosureVertical",
-        BackgroundColor3 = Palette.Muted,
-        BorderSizePixel = 0,
-        AnchorPoint = Vector2.new(1, 0.5),
-        Position = UDim2.new(1, -59, 0.5, 0),
-        Size = UDim2.fromOffset(2, 10),
-        Visible = false,
-        ZIndex = 4,
-        Parent = frame,
-    })
-    AddCorner(1, disclosureVertical)
-    track(disclosure.Activated:Connect(function()
+    AddCorner(7, disclosureButton)
+    AddStroke(Palette.Accent, 1, 0.35, disclosureButton)
+    disclosureButton:SetAttribute("Action", "Collapse section")
+    local function toggleSection()
         expanded = not expanded
-        disclosureVertical.Visible = not expanded
+        disclosureButton.Text = expanded and "><" or "<>"
+        disclosureButton:SetAttribute("Action", expanded and "Collapse section" or "Expand section")
         for _, child in ipairs(card:GetChildren()) do
             if child ~= frame and child:IsA("GuiObject") then
                 child.Visible = expanded
@@ -4820,7 +4817,9 @@ local function addSection(arg, text, subtitle, order, new, iconFile)
         PlayTween(card, TweenFast, {
             Size = UDim2.new(1, -8, 0, expanded and fullHeight or 42),
         })
-    end))
+    end
+    track(disclosure.Activated:Connect(toggleSection))
+    track(disclosureButton.Activated:Connect(toggleSection))
     return card, frame
 end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
