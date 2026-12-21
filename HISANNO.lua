@@ -335,9 +335,9 @@ local tbl = {
     "Admin Abuse",
     "Misc",
     "Windows",
+    "Settings",
     "Server",
     "Console",
-    "Settings",
 }
 local Palette = {
     BG = Color3.fromRGB(14, 15, 20),
@@ -3698,28 +3698,8 @@ else
         Parent = visible,
     })
 end
-local label = NewLabel(string.upper(fn()), {
-    Name = "PlaceName",
-    Position = UDim2.fromOffset(14, 108),
-    Size = UDim2.new(1, -28, 0, 18),
-    Font = Fonts.Medium,
-    TextSize = FontSizes.Body,
-    TextColor3 = Palette.Muted,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
-})
-local label = NewLabel(string.upper(fn()), {
-    Name = "PlaceName",
-    Position = UDim2.fromOffset(78, 41),
-    Size = UDim2.new(1, -90, 0, 18),
-    Font = Fonts.Medium,
-    TextSize = FontSizes.Body,
-    TextColor3 = Palette.Muted,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-    Parent = arg,
-})
+-- The supplied wordmark already contains the brand name; no game-name text is overlaid on it.
+local label = { Visible = false }
 local scroll = New("ScrollingFrame", {
     Name = "Nav",
     BackgroundTransparency = 1,
@@ -3817,7 +3797,7 @@ for key, val in ipairs(tbl) do
         BackgroundColor3 = Palette.Panel2,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, -8, 0, 40),
+        Size = UDim2.new(1, -8, 0, 44),
         LayoutOrder = key,
         Parent = scroll,
     })
@@ -3839,14 +3819,14 @@ for key, val in ipairs(tbl) do
         Parent = btn,
     })
     local icon
-    local labelX = 40
+    local labelX = 44
     local iconFile = Config.NavIcons and Config.NavIcons[val]
     local iconImage = iconFile and resolveImage(iconFile, nil)
     if iconImage then
         icon = NewImage(iconImage, {
             Name = "SectionIcon",
-            Size = UDim2.fromOffset(20, 20),
-            Position = UDim2.new(0, 13, 0.5, -10),
+            Size = UDim2.fromOffset(23, 23),
+            Position = UDim2.new(0, 12, 0.5, -11),
             ImageColor3 = Color3.fromRGB(214, 216, 226),
             Parent = btn,
         })
@@ -3866,7 +3846,7 @@ for key, val in ipairs(tbl) do
         Position = UDim2.new(0, labelX, 0, 0),
         Size = UDim2.new(1, -labelX - 10, 1, 0),
         Font = Fonts.Medium,
-        TextSize = FontSizes.Body,
+        TextSize = FontSizes.H3,
         Parent = btn,
     })
     local parent = nil
@@ -4007,8 +3987,8 @@ local topPills = New("Frame", {
     Name = "Pills",
     BackgroundTransparency = 1,
     AnchorPoint = Vector2.new(0, 0),
-    Position = UDim2.new(0, 12, 0.5, -14),
-    Size = UDim2.fromOffset(244, 28),
+    Position = UDim2.new(0, 12, 0.5, -17),
+    Size = UDim2.fromOffset(270, 34),
     Parent = mouseEnter,
 })
 New("UIListLayout", {
@@ -4022,7 +4002,7 @@ New("UIListLayout", {
 local function addPill(text, width, accent, order, iconName)
     local box = New("Frame", {
         Name = "Pill_" .. text,
-        Size = UDim2.fromOffset(width, 28),
+        Size = UDim2.fromOffset(width, 34),
         BackgroundColor3 = accent and Palette.Accent or Palette.Panel2,
         BackgroundTransparency = accent and 0 or 0.35,
         BorderSizePixel = 0,
@@ -4038,8 +4018,8 @@ local function addPill(text, width, accent, order, iconName)
             iconImg = NewImage(src, {
                 BackgroundTransparency = 1,
                 AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 9, 0.5, 0),
-                Size = UDim2.fromOffset(13, 13),
+                Position = UDim2.new(0, 8, 0.5, 0),
+                Size = UDim2.fromOffset(17, 17),
                 ImageColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
                 Parent = box,
             })
@@ -4048,8 +4028,8 @@ local function addPill(text, width, accent, order, iconName)
                 Name = "PillIconFallback",
                 BackgroundTransparency = 1,
                 AnchorPoint = Vector2.new(0, 0.5),
-                Position = UDim2.new(0, 9, 0.5, 0),
-                Size = UDim2.fromOffset(13, 13),
+                Position = UDim2.new(0, 8, 0.5, 0),
+                Size = UDim2.fromOffset(17, 17),
                 Parent = box,
             })
             local iconColor = accent and Color3.new(1, 1, 1) or Palette.Muted
@@ -4095,93 +4075,19 @@ local function addPill(text, width, accent, order, iconName)
         end
     end
     local lbl = NewLabel(text, {
-        Position = iconImg and UDim2.new(0, 23, 0, 0) or UDim2.fromOffset(0, 0),
-        Size = iconImg and UDim2.new(1, -27, 1, 0) or UDim2.fromScale(1, 1),
-        Font = Fonts.Medium,
-        TextSize = FontSizes.Caption,
+        Position = iconImg and UDim2.new(0, 30, 0, 0) or UDim2.fromOffset(0, 0),
+        Size = iconImg and UDim2.new(1, -34, 1, 0) or UDim2.fromScale(1, 1),
+        Font = Fonts.Bold,
+        TextSize = FontSizes.Body,
         TextColor3 = accent and Color3.fromRGB(255, 255, 255) or Palette.Muted,
         TextXAlignment = Enum.TextXAlignment.Center,
         Parent = box,
     })
     return lbl, box, stroke, iconImg
 end
-local topRight = New("Frame", {
-    Name = "TopRight",
-    BackgroundTransparency = 1,
-    AnchorPoint = Vector2.new(1, 0.5),
-    Position = UDim2.new(1, -116, 0.5, 0),
-    Size = UDim2.fromOffset(148, 28),
-    Parent = mouseEnter,
-})
-New("UIListLayout", {
-    FillDirection = Enum.FillDirection.Horizontal,
-    Padding = UDim.new(0, 6),
-    VerticalAlignment = Enum.VerticalAlignment.Center,
-    HorizontalAlignment = Enum.HorizontalAlignment.Right,
-    SortOrder = Enum.SortOrder.LayoutOrder,
-    Parent = topRight,
-})
-HSN.searchBox = New("TextBox", {
-    Name = "Search",
-    Text = "",
-    PlaceholderText = "Search",
-    Font = Fonts.Medium,
-    TextSize = FontSizes.Body,
-    TextColor3 = Palette.Text,
-    PlaceholderColor3 = Palette.Dim,
-    BackgroundColor3 = Palette.Panel2,
-    BackgroundTransparency = 0.35,
-    BorderSizePixel = 0,
-    ClearTextOnFocus = false,
-    Size = UDim2.fromOffset(148, 28),
-    LayoutOrder = 1,
-    Parent = topRight,
-})
-AddCorner(9, HSN.searchBox)
-AddStroke(Palette.Edge, 1, 0.55, HSN.searchBox)
-local searchIcon = resolveImage(Config.PillIcons.search, nil)
-if searchIcon then
-    NewImage(searchIcon, {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(10, 7),
-        Size = UDim2.fromOffset(14, 14),
-        ImageColor3 = Palette.Dim,
-        Parent = HSN.searchBox,
-    })
-else
-    local magnifier = New("Frame", {
-        BackgroundTransparency = 1,
-        Position = UDim2.fromOffset(10, 6),
-        Size = UDim2.fromOffset(15, 15),
-        Parent = HSN.searchBox,
-    })
-    local lens = New("Frame", {
-        BackgroundTransparency = 1,
-        BorderSizePixel = 1,
-        BorderColor3 = Palette.Dim,
-        Size = UDim2.fromOffset(9, 9),
-        Parent = magnifier,
-    })
-    AddCorner(8, lens)
-    local handle = New("Frame", {
-        BackgroundColor3 = Palette.Dim,
-        BorderSizePixel = 0,
-        Rotation = 45,
-        Position = UDim2.fromOffset(9, 9),
-        Size = UDim2.fromOffset(2, 6),
-        Parent = magnifier,
-    })
-    AddCorner(2, handle)
-end
-track(HSN.searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-    HSN.searchQuery = HSN.searchBox.Text
-    if HSN.applySearch then
-        pcall(HSN.applySearch, HSN.searchQuery)
-    end
-end))
-local clockPill = addPill("0:00", 84, false, 1, Config.PillIcons.clock)
-local onlinePill, onlineBox, onlineStroke = addPill("0 on", 74, false, 2)
-local langLbl, langBox, langStroke, langIcon = addPill("EN", 66, true, 3, Config.PillIcons.globe)
+local clockPill = addPill("0:00", 92, false, 1, Config.PillIcons.clock)
+local onlinePill, onlineBox, onlineStroke = addPill("0 on", 82, false, 2)
+local langLbl, langBox, langStroke, langIcon = addPill("EN", 78, true, 3, Config.PillIcons.globe)
 local onlineDot = New("Frame", {
     Name = "Dot",
     AnchorPoint = Vector2.new(0, 0.5),
@@ -4864,7 +4770,7 @@ local function addSection(arg, text, subtitle, order, new, iconFile)
         Parent = card,
     })
     local titleX = 14
-    local titleWidth = -34
+    local titleWidth = -76
     if iconFile then
         local icon = resolveImage(iconFile, nil)
         if icon then
@@ -4876,7 +4782,7 @@ local function addSection(arg, text, subtitle, order, new, iconFile)
                 Parent = frame,
             })
             titleX = 38
-            titleWidth = -58
+            titleWidth = -108
         end
     end
     NewLabel(text, {
@@ -4897,6 +4803,56 @@ local function addSection(arg, text, subtitle, order, new, iconFile)
         TextTruncate = Enum.TextTruncate.AtEnd,
         Parent = frame,
     })
+
+    -- A dedicated header hit-area folds away this section's body without
+    -- overlapping the on/off switch at the far right of the header.
+    local expanded = true
+    local disclosure = New("TextButton", {
+        Name = "SectionDisclosure",
+        Text = "",
+        AutoButtonColor = false,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Position = UDim2.fromOffset(0, 0),
+        Size = UDim2.new(1, -52, 1, 0),
+        ZIndex = 3,
+        Parent = frame,
+    })
+    local disclosureBar = New("Frame", {
+        Name = "DisclosureHorizontal",
+        BackgroundColor3 = Palette.Muted,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -55, 0.5, 0),
+        Size = UDim2.fromOffset(10, 2),
+        ZIndex = 4,
+        Parent = frame,
+    })
+    AddCorner(1, disclosureBar)
+    local disclosureVertical = New("Frame", {
+        Name = "DisclosureVertical",
+        BackgroundColor3 = Palette.Muted,
+        BorderSizePixel = 0,
+        AnchorPoint = Vector2.new(1, 0.5),
+        Position = UDim2.new(1, -59, 0.5, 0),
+        Size = UDim2.fromOffset(2, 10),
+        Visible = false,
+        ZIndex = 4,
+        Parent = frame,
+    })
+    AddCorner(1, disclosureVertical)
+    track(disclosure.Activated:Connect(function()
+        expanded = not expanded
+        disclosureVertical.Visible = not expanded
+        for _, child in ipairs(card:GetChildren()) do
+            if child ~= frame and child:IsA("GuiObject") then
+                child.Visible = expanded
+            end
+        end
+        PlayTween(card, TweenFast, {
+            Size = UDim2.new(1, -8, 0, expanded and fullHeight or 42),
+        })
+    end))
     return card, frame
 end
 local function addRow(arg, fromOffset, text, newLabel, reserve)
@@ -5888,6 +5844,13 @@ end
         "blackbar",
         "vignette",
         "curtain",
+        "jumpscare concert",
+        "jumpscareconcert",
+        "jumpscare_concert",
+        "jumpscare-concert",
+        "jumpscare",
+        "concert",
+        "snap",
     }
     local function r10KillIn(root)
         if not root then
@@ -5921,7 +5884,23 @@ end
         end
         for _, val in ipairs(victims) do
             pcall(function()
-                val:Destroy()
+                -- Never destroy a UI container: it can own unrelated game menus.
+                -- Hide only the matched cutscene widget and let UI state restoration
+                -- bring back other menu elements after the cinematic is interrupted.
+                local screen = val:IsA("ScreenGui") and val or val:FindFirstAncestorWhichIsA("ScreenGui")
+                if screen then
+                    if val:IsA("ScreenGui") then
+                        val.Enabled = false
+                    elseif val:IsA("GuiObject") then
+                        val.Visible = false
+                    else
+                        for _, child in ipairs(val:GetDescendants()) do
+                            if child:IsA("GuiObject") then child.Visible = false end
+                        end
+                    end
+                elseif val:IsDescendantOf(Workspace) then
+                    val:Destroy()
+                end
             end)
         end
     end
@@ -5979,6 +5958,44 @@ end
         end
         return pg
     end
+    -- Remember the player's current UI visibility before a cinematic starts.
+    -- During the brief camera cut, re-apply only those saved visibility flags;
+    -- the actual cutscene/event overlay remains excluded and can still be hidden.
+    local r10SavedUi = setmetatable({}, { __mode = "k" })
+    local r10CutsceneUntil = 0
+    local r10NextUiUpdate = 0
+    local function r10CaptureUi()
+        local pg = r10PlayerGui()
+        if not pg then return end
+        local objects = {}
+        pcall(function()
+            objects = pg:GetDescendants()
+        end)
+        for _, obj in ipairs(objects) do
+            if not r10Safe(obj) and not r10Has(obj, r10CutPat) then
+                pcall(function()
+                    if obj:IsA("ScreenGui") then
+                        r10SavedUi[obj] = { Enabled = obj.Enabled }
+                    elseif obj:IsA("GuiObject") then
+                        r10SavedUi[obj] = { Visible = obj.Visible }
+                    end
+                end)
+            end
+        end
+    end
+    local function r10RestoreUi()
+        for obj, saved in pairs(r10SavedUi) do
+            if obj and obj.Parent and not r10Safe(obj) and not r10Has(obj, r10CutPat) then
+                pcall(function()
+                    if saved.Enabled ~= nil and obj:IsA("ScreenGui") then
+                        obj.Enabled = saved.Enabled
+                    elseif saved.Visible ~= nil and obj:IsA("GuiObject") then
+                        obj.Visible = saved.Visible
+                    end
+                end)
+            end
+        end
+    end
     local function r10Sweep()
         local pg = r10PlayerGui()
         local roots = {}
@@ -6004,6 +6021,9 @@ end
             for _, gui in ipairs(screens) do
                 if not r10Safe(gui) then
                     local cutName = r10Has(gui, r10CutPat) or r10Has(gui, r10HideWords)
+                    if cutName then
+                        r10CutsceneUntil = math.max(r10CutsceneUntil, now + 1.5)
+                    end
                     local objects = {}
                     pcall(function()
                         local all = gui:GetDescendants()
@@ -6111,6 +6131,19 @@ end
         end
         r10CamConn = track(HSN.RunService.RenderStepped:Connect(function(dt)
             pcall(function()
+                local cam = Workspace.CurrentCamera
+                if cam and (cam.CameraType == Enum.CameraType.Scriptable or cam.CameraType == Enum.CameraType.Fixed) then
+                    r10CutsceneUntil = math.max(r10CutsceneUntil, os.clock() + 1.5)
+                end
+                local now = os.clock()
+                if now >= r10NextUiUpdate then
+                    r10NextUiUpdate = now + 0.12
+                    if now < r10CutsceneUntil then
+                        r10RestoreUi()
+                    else
+                        r10CaptureUi()
+                    end
+                end
                 if not GetBool("free_cam", false) then
                     r10Restore()
                 end
@@ -6127,6 +6160,7 @@ end
     local function r10AntiCut(on)
         HSN.antiCutRunning = on and true or false
         if on then
+            pcall(r10CaptureUi)
             r10CamGuard(true)
             if #r10CutConns == 0 then
                 local pg = waitForChild()
@@ -8371,9 +8405,6 @@ local function relayoutBody()
         label.Visible = false
         card.Visible = false
         HSN.dragHint.Visible = false
-        if HSN.searchBox then
-            HSN.searchBox.Visible = false
-        end
         scroll.Position = UDim2.fromOffset(6, 0)
         scroll.Size = UDim2.new(1, -12, 1, 0)
         scroll.CanvasPosition = Vector2.new(0, 0)
@@ -8409,11 +8440,8 @@ local function relayoutBody()
         label.Visible = true
         card.Visible = true
         HSN.dragHint.Visible = false
-        if HSN.searchBox then
-            HSN.searchBox.Visible = true
-        end
-        scroll.Position = UDim2.fromOffset(10, 132)
-        scroll.Size = UDim2.new(1, -18, 1, -132 - 74)
+        scroll.Position = UDim2.fromOffset(10, 116)
+        scroll.Size = UDim2.new(1, -18, 1, -116 - 74)
         scroll.CanvasPosition = Vector2.new(0, 0)
         scroll.ScrollingDirection = Enum.ScrollingDirection.Y
         HSN.listLayout.FillDirection = Enum.FillDirection.Vertical
@@ -8439,20 +8467,22 @@ local function relayoutBody()
     end
     for key, val in pairs(HSN.navItems) do
         if flag then
-            val.Button.Size = UDim2.fromOffset(118, 34)
+            val.Button.Size = UDim2.fromOffset(124, 38)
             val.Icon.Visible = true
-            val.Icon.Position = UDim2.new(0, 8, 0.5, -9)
-            val.Icon.Size = UDim2.fromOffset(18, 18)
-            val.Label.Position = UDim2.new(0, 31, 0, 0)
-            val.Label.Size = UDim2.new(1, -34, 1, 0)
+            val.Icon.Position = UDim2.new(0, 8, 0.5, -11)
+            val.Icon.Size = UDim2.fromOffset(22, 22)
+            val.Label.Position = UDim2.new(0, 36, 0, 0)
+            val.Label.Size = UDim2.new(1, -39, 1, 0)
             val.Label.TextXAlignment = Enum.TextXAlignment.Left
             if val.Badge then
                 val.Badge.Visible = false
             end
         else
-            val.Button.Size = UDim2.new(1, -10, 0, 40)
+            val.Button.Size = UDim2.new(1, -10, 0, 44)
             val.Icon.Visible = true
-            val.Label.Position = UDim2.new(0, 40, 0, 0)
+            val.Icon.Size = UDim2.fromOffset(23, 23)
+            val.Icon.Position = UDim2.new(0, 12, 0.5, -11)
+            val.Label.Position = UDim2.new(0, 44, 0, 0)
             val.Label.Size = UDim2.new(1, val.Badge and -108 or -56, 1, 0)
             val.Label.TextXAlignment = Enum.TextXAlignment.Left
             if val.Badge then
