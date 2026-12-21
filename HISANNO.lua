@@ -1098,7 +1098,7 @@ local sniperHud = New("Frame", {
     Name = "CodeSniperStatus",
     AnchorPoint = Vector2.new(0, 0),
     Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.fromOffset(224, 58),
+    Size = UDim2.fromOffset(224, 40),
     BackgroundColor3 = Color3.fromRGB(55, 54, 60),
     BackgroundTransparency = 0.03,
     BorderSizePixel = 0,
@@ -1133,66 +1133,9 @@ if sniperCodeIcon then
         Parent = sniperHud,
     })
 end
-local sniperWords = New("Frame", {
-    Name = "CodeWords",
-    BackgroundTransparency = 1,
-    Position = UDim2.new(0, 34, 0, 16),
-    Size = UDim2.new(1, -44, 0, 14),
-    Parent = sniperHud,
-})
-local sniperHudSteps = {}
-for index = 1, 3 do
-    sniperHudSteps[index] = NewLabel("—", {
-        Name = "CodeWord" .. tostring(index),
-        Position = UDim2.new((index - 1) / 3, 0, 0, 0),
-        Size = UDim2.new(1 / 3, 0, 1, 0),
-        Font = Fonts.Bold,
-        TextSize = FontSizes.Caption,
-        TextColor3 = Palette.Text,
-        TextXAlignment = Enum.TextXAlignment.Center,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = 92,
-        Parent = sniperWords,
-    })
-end
-local sniperHudTrack = New("Frame", {
-    Name = "ProgressTrack",
-    Position = UDim2.new(0, 34, 0, 34),
-    Size = UDim2.new(1, -44, 0, 2),
-    BackgroundColor3 = Color3.fromRGB(91, 88, 98),
-    BorderSizePixel = 0,
-    ZIndex = 91,
-    Parent = sniperHud,
-})
-AddCorner(2, sniperHudTrack)
-local sniperHudFill = New("Frame", {
-    Name = "ProgressFill",
-    Size = UDim2.fromScale(0, 1),
-    BackgroundColor3 = Palette.Accent,
-    BorderSizePixel = 0,
-    ZIndex = 92,
-    Parent = sniperHudTrack,
-})
-AddCorner(2, sniperHudFill)
-local sniperHudDots = {}
-for index = 1, 3 do
-    local dot = New("Frame", {
-        Name = "StepDot" .. tostring(index),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        Position = UDim2.new((index - 0.5) / 3, 0, 0.5, 0),
-        Size = UDim2.fromOffset(7, 7),
-        BackgroundColor3 = Palette.Panel,
-        BorderSizePixel = 0,
-        ZIndex = 93,
-        Parent = sniperHudTrack,
-    })
-    AddCorner(999, dot)
-    AddStroke(Palette.Accent2, 1, 0.1, dot)
-    sniperHudDots[index] = dot
-end
 local sniperHudStatus = NewLabel("LISTENING", {
-    Position = UDim2.new(0, 8, 0, 40),
-    Size = UDim2.new(1, -16, 0, 12),
+    Position = UDim2.new(0, 8, 0, 20),
+    Size = UDim2.new(1, -16, 0, 14),
     Font = Fonts.Bold,
     TextSize = FontSizes.Caption,
     TextColor3 = Palette.Accent2,
@@ -1200,15 +1143,8 @@ local sniperHudStatus = NewLabel("LISTENING", {
     ZIndex = 92,
     Parent = sniperHud,
 })
-sniperHudRender = function(words, limit, status, enabled)
+sniperHudRender = function(_, _, status, enabled)
     pcall(function()
-        local count = math.min(words and #words or 0, 3)
-        for index = 1, 3 do
-            local word = words and words[index]
-            sniperHudSteps[index].Text = word and tostring(word) or "—"
-            sniperHudDots[index].BackgroundColor3 = index <= count and Palette.Accent or Palette.Panel
-        end
-        sniperHudFill.Size = UDim2.new(count / 3, 0, 1, 0)
         local state = string.upper(tostring(status or "LISTENING"))
         if string.find(state, "SUCCESS", 1, true) then
             state = "SUCCESS"
@@ -2590,8 +2526,7 @@ do
                 for index, word in ipairs(seenCodes.pending) do
                     seenCodes.lastSteps[index] = word
                 end
-                refreshSniperHud("STEP " .. tostring(#seenCodes.pending) .. " / " .. tostring(limit))
-                logLine("Step: " .. key .. " (" .. #seenCodes.pending .. "/" .. limit .. ")", Color3.fromRGB(200, 220, 255))
+                refreshSniperHud("COLLECTING")
                 findFirstChild(table.concat(seenCodes.pending, " "))
                 if #seenCodes.pending >= limit then
                     local tbl = table.concat(seenCodes.pending, " ")
@@ -8367,7 +8302,7 @@ HSN.pillBtn = pillBtn
 positionCodeSniperPill = function()
     if not HSN.pillBtn then return end
     local viewport = y()
-    local height = 58
+    local height = 40
     local width = math.min(224, math.max(180, viewport.X - 16))
     local pillSize = HSN.pillBtn.Size
     local centerX = HSN.pillBtn.Position.X.Offset + pillSize.X.Offset * 0.5
