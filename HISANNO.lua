@@ -474,15 +474,15 @@ HSN.Themes = {
             Accent = Color3.fromRGB(112, 176, 132),
             Accent2 = Color3.fromRGB(214, 239, 220),
             Text = Color3.fromRGB(246, 246, 248),
-            Muted = Color3.fromRGB(172, 184, 174),
-            Dim = Color3.fromRGB(124, 142, 130),
+            Muted = Color3.fromRGB(172, 174, 184),
+            Dim = Color3.fromRGB(124, 126, 136),
             Green = Color3.fromRGB(84, 222, 136),
             Red = Color3.fromRGB(236, 84, 84),
             Edge = Color3.fromRGB(58, 88, 68),
-            OnAccent = Color3.fromRGB(12, 22, 15),
+            OnAccent = Color3.fromRGB(14, 12, 20),
         },
         extras = {
-            gradBottom = Color3.fromRGB(210, 228, 214),
+            gradBottom = Color3.fromRGB(214, 214, 226),
             shineMid = Color3.fromRGB(222, 244, 226),
         },
     },
@@ -698,7 +698,7 @@ local function AddTextShine(label)
     if not GetBool("shine", true) then pcall(function() tween:Pause() end) end
 end
 local trackOn = {
-    TrackOn = Color3.fromRGB(138, 92, 246),
+    TrackOn = ThemeName == "christmas" and HSN.Themes.christmas.colors.Accent or Color3.fromRGB(138, 92, 246),
     TrackOff = Color3.fromRGB(40, 40, 46),
     MoonOn = Color3.fromRGB(255, 255, 255),
     MoonOff = Color3.fromRGB(150, 150, 158),
@@ -848,10 +848,10 @@ local function httpGet(arg)
     if typeof(cached) == "string" and cached ~= "" then
         return cached
     end
-    if netFails >= 4 then
-        return nil
-    end
+    -- Do not let failures for unrelated images suppress later assets (for
+    -- example the Settings icon). Each image gets its own request/retry path.
     local body, done = nil, false
+    local waitLimit = imgWait
     local imageBases = Config.GithubRawBases
     if arg == Config.ImageFiles.Banner and Config.UserBannerRawBase then
         imageBases = { Config.UserBannerRawBase }
@@ -875,7 +875,7 @@ local function httpGet(arg)
         done = true
     end)
     local waited = 0
-    while not done and waited < imgWait do
+    while not done and waited < waitLimit do
         task.wait(0.1)
         waited = waited + 0.1
     end
@@ -1447,6 +1447,7 @@ do
         for key, val in pairs(colors) do
             Palette[key] = val
         end
+        trackOn.TrackOn = colors.Accent
         getDescendants(absoluteSize, arg)
         if root and root.root then
             getDescendants(root.root, arg)
@@ -6448,6 +6449,7 @@ pages["Settings"] = function(arg)
         local themeCard, themeHeader = addSection(list, "Theme", "Choose the menu accent palette", 0, 62)
         local themeButton = New("TextButton", {
             Name = "ChristmasTheme",
+            ZIndex = 5,
             Position = UDim2.new(1, -154, 0, 4),
             Size = UDim2.fromOffset(136, 28),
             BackgroundColor3 = Palette.Panel3,
@@ -6524,9 +6526,10 @@ pages["Settings"] = function(arg)
             trackKnob.Position = UDim2.new(t, 0, 0.5, 0)
             sizeValue.Text = tostring(math.floor(scale * 100 + 0.5)) .. "%"
         end
+        local dragScale = tonumber(SettingsStore.menu_scale) or 1
         local function applyScale(scale)
             scale = math.clamp(scale, MIN_SCALE, MAX_SCALE)
-            SetSetting("menu_scale", string.format("%.2f", scale))
+            dragScale = scale
             paintSize(scale)
             if typeof(relayout) == "function" then
                 pcall(relayout)
@@ -6574,6 +6577,9 @@ pages["Settings"] = function(arg)
             track(UserInputService.InputEnded:Connect(function(input)
                 local u = input.UserInputType
                 if u == Enum.UserInputType.MouseButton1 or u == Enum.UserInputType.Touch then
+                    if scaleTouching then
+                        SetSetting("menu_scale", string.format("%.2f", dragScale))
+                    end
                     scaleTouching = false
                 end
             end))
